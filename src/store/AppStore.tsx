@@ -47,6 +47,7 @@ interface NewLogInput {
   symptoms?: string
   medicine?: string
   category?: DailyLog['category']
+  media?: string[]
 }
 
 interface NewStudentInput {
@@ -77,6 +78,8 @@ interface AppStoreValue {
   announcements: Announcement[]
   users: AdminUser[]
   addLog: (input: NewLogInput) => void
+  updateLog: (id: string, input: NewLogInput) => void
+  deleteLog: (id: string) => void
   addStudent: (input: NewStudentInput) => Student
   setAttendanceStatus: (
     date: string,
@@ -89,6 +92,8 @@ interface AppStoreValue {
   publishAnnouncement: (id: string) => void
   addAnnouncement: (input: NewAnnouncementInput) => void
   addLessonPlan: (input: NewLessonPlanInput) => void
+  updateLessonPlan: (id: string, input: NewLessonPlanInput) => void
+  deleteLessonPlan: (id: string) => void
   setTeacherAccess: (teacherId: string, access: boolean) => void
   addUser: (input: { name: string; email: string; role: string }) => void
 }
@@ -119,6 +124,20 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
         (a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime(),
       ),
     )
+  }, [])
+
+  const updateLog = useCallback((id: string, input: NewLogInput) => {
+    setLogs((list) =>
+      list
+        .map((log) =>
+          log.id === id ? { ...log, ...input, id: log.id, loggedAt: log.loggedAt } : log,
+        )
+        .sort((a, b) => new Date(b.loggedAt).getTime() - new Date(a.loggedAt).getTime()),
+    )
+  }, [])
+
+  const deleteLog = useCallback((id: string) => {
+    setLogs((list) => list.filter((log) => log.id !== id))
   }, [])
 
   const addStudent = useCallback((input: NewStudentInput) => {
@@ -235,6 +254,16 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
     setLessonPlans((list) => [plan, ...list])
   }, [])
 
+  const updateLessonPlan = useCallback((id: string, input: NewLessonPlanInput) => {
+    setLessonPlans((list) =>
+      list.map((plan) => (plan.id === id ? { ...plan, ...input, id: plan.id } : plan)),
+    )
+  }, [])
+
+  const deleteLessonPlan = useCallback((id: string) => {
+    setLessonPlans((list) => list.filter((plan) => plan.id !== id))
+  }, [])
+
   const setTeacherAccess = useCallback((teacherId: string, access: boolean) => {
     setTeachers((list) =>
       list.map((t) => (t.id === teacherId ? { ...t, appAccess: access } : t)),
@@ -267,6 +296,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       announcements,
       users,
       addLog,
+      updateLog,
+      deleteLog,
       addStudent,
       setAttendanceStatus,
       ensureAttendance,
@@ -274,6 +305,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       publishAnnouncement,
       addAnnouncement,
       addLessonPlan,
+      updateLessonPlan,
+      deleteLessonPlan,
       setTeacherAccess,
       addUser,
     }),
@@ -287,6 +320,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       announcements,
       users,
       addLog,
+      updateLog,
+      deleteLog,
       addStudent,
       setAttendanceStatus,
       ensureAttendance,
@@ -294,6 +329,8 @@ export function AppStoreProvider({ children }: { children: ReactNode }) {
       publishAnnouncement,
       addAnnouncement,
       addLessonPlan,
+      updateLessonPlan,
+      deleteLessonPlan,
       setTeacherAccess,
       addUser,
     ],

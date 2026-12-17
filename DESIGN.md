@@ -43,3 +43,19 @@ Page fade/rise via `AnimatePresence`, staggered card entrances, count-up numbers
 summary ring and attendance bars, spring modal/drawer/toast transitions, active nav pills
 using shared `layoutId` (`teacher-sidebar-active`, `teacher-bottom-active`). Reduced-motion
 respected globally.
+
+## Simplification pass (v2)
+
+- Today: one-row 4-icon quick actions, compact 3-column stat strip, single next-lesson
+  row, timeline; class roster preview and big stat cards removed (roster lives in My
+  Class, care notes appear only when relevant).
+- Attendance: editable date (past dates supported), slimmer summary card, removed
+  decorative tip card, compact Present/Absent pills.
+- Daily Logs: single-line scrollable activity chips, one-row count + range control,
+  tap-to-open detail sheet with Edit/Delete, photo thumbnails, optional photo upload.
+- Class: slim gradient header + progress bar, one-line allergy reminder, lighter roster
+  rows with status dot and allergy icon instead of stacked badges.
+- Lessons: compact chip + button toolbar, edit/delete in plan sheet, optional fields
+  in create/edit sheet.
+- Notices: compact toolbar, single-column cards, simplified footers.
+- Profile: compact hero, 3-column stat strip, merged appearance + notifications card.

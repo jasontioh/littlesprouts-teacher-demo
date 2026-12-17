@@ -89,58 +89,44 @@ export function ClassPage() {
         />
       </motion.div>
 
-      {/* Class header */}
+      {/* Compact class header */}
       <motion.section
         variants={fadeUp}
         className={cn(
-          'relative overflow-hidden rounded-[30px] border border-line p-5 shadow-card',
+          'relative overflow-hidden rounded-[28px] border border-line p-4 shadow-card',
           THEME_GRADIENT[cls.theme],
         )}
       >
         <div className="paper-dots pointer-events-none absolute inset-0 opacity-35" />
-        <div className="relative flex flex-col gap-5">
-          <div className="flex items-center gap-4">
-            <span
-              className="flex size-16 items-center justify-center rounded-[22px] bg-surface text-3xl shadow-soft"
-              aria-hidden="true"
-            >
-              {cls.emoji}
-            </span>
-            <div>
-              <h1 className="font-display text-[1.8rem] font-semibold leading-tight tracking-[-0.02em] text-ink">
-                {cls.name}
-              </h1>
-              <p className="mt-1 text-sm font-semibold text-ink-2">
-                {cls.room} · {cls.ageGroup}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2">
-                <Badge tone="neutral">{kids.length} little sprouts</Badge>
-                <Badge tone="neutral">
-                  {cls.teacherId === 't1' ? teacher.name : `${teacher.name} · ${teacher.role}`}
-                </Badge>
-              </div>
-            </div>
-          </div>
-          <div className="rounded-2xl border border-line/80 bg-surface/75 p-3.5 backdrop-blur-sm">
-            <div className="flex items-center justify-between text-xs font-bold text-ink-2">
-              <span className="inline-flex items-center gap-1.5">
-                <CalendarCheck2 className="size-3.5 text-brand" />
-                Here today
-              </span>
-              <span className="tabular font-extrabold text-ink">{summary.rate.toFixed(0)}%</span>
-            </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-3">
-              <motion.div
-                className={cn('h-full rounded-full', CLASS_THEMES[cls.theme].bar)}
-                initial={{ width: 0 }}
-                animate={{ width: `${summary.rate}%` }}
-                transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
-              />
-            </div>
-            <p className="mt-2 text-[11px] font-semibold text-ink-3">
-              {summary.present} present · {summary.absent} absent
+        <div className="relative flex items-center gap-3.5">
+          <span
+            className="flex size-14 shrink-0 items-center justify-center rounded-[20px] bg-surface text-2xl shadow-soft"
+            aria-hidden="true"
+          >
+            {cls.emoji}
+          </span>
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-[1.55rem] font-semibold leading-tight tracking-[-0.02em] text-ink">
+              {cls.name}
+            </h1>
+            <p className="mt-0.5 truncate text-xs font-semibold text-ink-2">
+              {cls.ageGroup} · {teacher.name}
             </p>
           </div>
+          <div className="shrink-0 text-right">
+            <p className="font-display text-xl font-semibold leading-none text-ink">
+              {summary.rate.toFixed(0)}%
+            </p>
+            <p className="mt-1 text-[10px] font-bold text-ink-3">here today</p>
+          </div>
+        </div>
+        <div className="relative mt-3 h-1.5 overflow-hidden rounded-full bg-surface/80">
+          <motion.div
+            className={cn('h-full rounded-full', CLASS_THEMES[cls.theme].bar)}
+            initial={{ width: 0 }}
+            animate={{ width: `${summary.rate}%` }}
+            transition={{ duration: 0.8, ease: [0.22, 1, 0.36, 1] }}
+          />
         </div>
       </motion.section>
 
@@ -148,36 +134,29 @@ export function ClassPage() {
       {allergyKids.length > 0 && (
         <motion.div
           variants={fadeUp}
-          className="flex flex-wrap items-start gap-3 rounded-3xl border border-berry/30 bg-berry-soft/70 p-4"
+          className="flex items-center gap-2.5 rounded-2xl border border-berry/30 bg-berry-soft/70 px-3.5 py-2.5"
         >
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface text-berry">
-            <AlertTriangle className="size-4.5" />
-          </span>
-          <div className="min-w-0">
-            <p className="text-[13px] font-extrabold text-ink">Allergy reminders</p>
-            <div className="mt-1.5 flex flex-wrap gap-1.5">
-              {allergyKids.map((k) => (
-                <span
-                  key={k.id}
-                  className="rounded-full bg-surface px-2.5 py-1 text-xs font-bold text-ink shadow-sm"
-                >
-                  {k.fullName} · {k.allergies}
-                </span>
-              ))}
-            </div>
-          </div>
+          <AlertTriangle className="size-4 shrink-0 text-berry" />
+          <p className="text-[11.5px] leading-relaxed text-ink-2">
+            <span className="font-extrabold text-ink">Allergy reminders:</span>{' '}
+            {allergyKids
+              .map((k) => `${k.fullName} (${k.allergies?.toLowerCase()})`)
+              .join(' · ')}
+          </p>
         </motion.div>
       )}
 
       {/* Roster */}
       <motion.div variants={fadeUp}>
-        <div className="mb-2.5 flex items-center justify-between gap-2 px-1">
-          <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-ink">
+        <div className="mb-2 flex items-center justify-between gap-2 px-1">
+          <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
             Meet the class
           </h2>
-          <span className="text-xs font-bold text-ink-3">Tap a child for details</span>
+          <span className="text-[11px] font-bold text-ink-3">
+            {kids.length} children · tap for details
+          </span>
         </div>
-        <div className="grid grid-cols-1 gap-3">
+        <div className="space-y-2">
           {kids.map((kid, idx) => {
             const status = todayRecord?.statuses[kid.id]
             const absent = status === 'absent'
@@ -185,30 +164,44 @@ export function ClassPage() {
               <motion.button
                 key={kid.id}
                 type="button"
-                initial={{ opacity: 0, y: 10 }}
+                initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: Math.min(idx * 0.03, 0.28), duration: 0.3 }}
-                whileHover={{ y: -3 }}
+                transition={{ delay: Math.min(idx * 0.025, 0.24), duration: 0.28 }}
                 whileTap={{ scale: 0.985 }}
                 onClick={() => openStudent(kid.id)}
-                className="group flex cursor-pointer items-center gap-3.5 rounded-3xl border border-line bg-surface p-4 text-left shadow-card transition-colors hover:border-line-strong"
+                className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-3 text-left shadow-card transition-colors hover:border-line-strong"
               >
-                <Avatar name={kid.fullName} tone={kid.avatarTone} size="lg" />
+                <Avatar name={kid.fullName} tone={kid.avatarTone} size="md" />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-bold text-ink">{kid.fullName}</p>
-                  <p className="mt-0.5 truncate text-xs font-semibold text-ink-3">
-                    {kid.age} yrs · {kid.studentId}
-                  </p>
-                  <div className="mt-1.5 flex flex-wrap gap-1.5">
-                    <Badge tone={absent ? 'danger' : 'brand'}>
+                  <p className="truncate text-[13.5px] font-bold text-ink">{kid.fullName}</p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-[11px] font-semibold text-ink-3">
+                    <span>{kid.age} yrs</span>
+                    <span>·</span>
+                    <span
+                      className={cn(
+                        'inline-flex items-center gap-1 font-bold',
+                        absent ? 'text-danger' : 'text-brand-ink',
+                      )}
+                    >
+                      <span
+                        className={cn(
+                          'size-1.5 rounded-full',
+                          absent ? 'bg-danger' : 'bg-brand',
+                        )}
+                      />
                       {absent ? 'Absent today' : 'Present today'}
-                    </Badge>
-                    {kid.allergies && <Badge tone="berry">Allergy note</Badge>}
-                  </div>
+                    </span>
+                  </p>
                 </div>
-                <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-3 transition group-hover:bg-brand-soft group-hover:text-brand-ink">
-                  <ChevronRight className="size-4" />
-                </span>
+                {kid.allergies && (
+                  <span
+                    title={`Allergy: ${kid.allergies}`}
+                    className="flex size-7 shrink-0 items-center justify-center rounded-xl bg-berry-soft text-berry"
+                  >
+                    <AlertTriangle className="size-3.5" />
+                  </span>
+                )}
+                <ChevronRight className="size-4 shrink-0 text-ink-3" />
               </motion.button>
             )
           })}

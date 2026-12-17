@@ -115,37 +115,24 @@ export function NoticesPage() {
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4">
       <motion.div variants={fadeUp}>
-        <Panel className="p-4">
-          <div className="flex flex-col gap-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-ink">
-                  Notes to families
-                </h2>
-                <ClassChip classRoom={cls} />
-              </div>
-              <Button onClick={openCompose} className="w-full">
-                <Plus className="size-4.5" strokeWidth={2.6} />
-                New notice
-              </Button>
-            </div>
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <SegmentedControl<AnnKind>
-                layoutId="notices-kind"
-                value={kind}
-                onChange={setKind}
-                options={[
-                  { value: 'class', label: '🏫 Class notices', count: classNotices.length },
-                  { value: 'student', label: '🧒 For a child', count: studentNotices.length },
-                ]}
-              />
-              <p className="text-xs font-semibold text-ink-3">
-                {visible.filter((a) => !a.publishedAt).length} draft
-                {visible.filter((a) => !a.publishedAt).length === 1 ? '' : 's'} ·{' '}
-                {visible.filter((a) => a.publishedAt).length} sent
-              </p>
-            </div>
+        <Panel className="space-y-3 p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <ClassChip classRoom={cls} />
+            <Button size="sm" onClick={openCompose}>
+              <Plus className="size-4" strokeWidth={2.6} />
+              New notice
+            </Button>
           </div>
+          <SegmentedControl<AnnKind>
+            layoutId="notices-kind"
+            value={kind}
+            onChange={setKind}
+            size="sm"
+            options={[
+              { value: 'class', label: 'Class notices', count: classNotices.length },
+              { value: 'student', label: 'For a child', count: studentNotices.length },
+            ]}
+          />
         </Panel>
       </motion.div>
 
@@ -175,7 +162,7 @@ export function NoticesPage() {
                 layout
                 whileHover={{ y: -3 }}
                 transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-                className="flex flex-col rounded-3xl border border-line bg-surface p-5 shadow-card"
+                className="flex flex-col rounded-3xl border border-line bg-surface p-4 shadow-card"
               >
                 <div className="flex items-center justify-between gap-3">
                   {kind === 'class' ? (
@@ -204,20 +191,22 @@ export function NoticesPage() {
                 <p className="mt-1.5 flex-1 text-sm leading-relaxed text-ink-2">
                   {ann.description}
                 </p>
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
-                  <span className="text-xs font-semibold text-ink-3">
-                    Created {timeAgo(ann.createdAt)}
-                  </span>
+                <div className="mt-3.5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3.5">
                   {published ? (
                     <span className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-ink">
                       <CheckCircle2 className="size-4" />
                       Sent {timeAgo(ann.publishedAt!)}
                     </span>
                   ) : (
-                    <Button size="sm" onClick={() => handlePublish(ann)}>
-                      <Send className="size-3.5" />
-                      Send notification
-                    </Button>
+                    <>
+                      <span className="text-xs font-semibold text-ink-3">
+                        Draft · {timeAgo(ann.createdAt)}
+                      </span>
+                      <Button size="sm" onClick={() => handlePublish(ann)}>
+                        <Send className="size-3.5" />
+                        Send notification
+                      </Button>
+                    </>
                   )}
                 </div>
               </motion.article>

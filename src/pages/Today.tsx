@@ -1,6 +1,5 @@
 import { motion } from 'motion/react'
 import {
-  ArrowRight,
   BookOpenCheck,
   CalendarCheck2,
   CalendarDays,
@@ -8,19 +7,12 @@ import {
   HeartPulse,
   Megaphone,
   NotebookPen,
-  Sparkles,
 } from 'lucide-react'
 import { isToday } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
-import type { LucideIcon } from 'lucide-react'
-import {
-  SparkleDoodle,
-  SunDoodle,
-} from '../components/decor/Doodles'
-import { ClassChip } from '../components/ui/ClassChip'
+import { SparkleDoodle, SunDoodle } from '../components/decor/Doodles'
 import {
   AnimatedNumber,
-  Avatar,
   Badge,
   Panel,
   SegmentedControl,
@@ -31,7 +23,6 @@ import { fadeUp, staggerContainer } from '../lib/motion'
 import {
   cn,
   firstName,
-  formatLessonTime,
   formatLongDate,
   formatTime,
   greetingFor,
@@ -42,44 +33,6 @@ import {
 } from '../lib/utils'
 import { summarizeAttendance, useAppStore } from '../store/AppStore'
 import { useTeacherClass } from '../store/ClassContext'
-
-function MiniStat({
-  label,
-  value,
-  suffix = '',
-  decimals = 0,
-  icon: Icon,
-  tile,
-  helper,
-}: {
-  label: string
-  value: number
-  suffix?: string
-  decimals?: number
-  icon: LucideIcon
-  tile: string
-  helper: string
-}) {
-  return (
-    <motion.div
-      variants={fadeUp}
-      whileHover={{ y: -3 }}
-      transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-      className="rounded-3xl border border-line bg-surface p-4 shadow-card"
-    >
-      <div className="flex items-start justify-between gap-2">
-        <p className="pt-0.5 text-[12.5px] font-bold text-ink-2">{label}</p>
-        <span className={cn('flex size-10 shrink-0 items-center justify-center rounded-2xl', tile)}>
-          <Icon className="size-[18px]" strokeWidth={2.2} />
-        </span>
-      </div>
-      <p className="mt-1.5 font-display text-[2.1rem] font-semibold leading-none tracking-[-0.02em] text-ink">
-        <AnimatedNumber value={value} decimals={decimals} suffix={suffix} />
-      </p>
-      <p className="mt-2 text-[11.5px] font-semibold text-ink-3">{helper}</p>
-    </motion.div>
-  )
-}
 
 export function TodayPage() {
   const { classes, teachers, students, logs, attendance, lessonPlans } = useAppStore()
@@ -105,8 +58,8 @@ export function TodayPage() {
   const plansForClass = lessonPlans
     .filter((p) => p.classIds.includes(classId))
     .sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time))
-  const todayPlans = plansForClass.filter((p) => p.date === todayKey)
-  const nextPlan = todayPlans[0] ?? plansForClass.find((p) => p.date > todayKey)
+  const upcomingPlans = plansForClass.filter((p) => p.date >= todayKey)
+  const nextPlan = upcomingPlans.find((p) => p.date === todayKey) ?? upcomingPlans[0]
 
   const allergyKids = kids.filter((k) => k.allergies)
   const studentName = (id: string) => students.find((s) => s.id === id)?.fullName ?? 'Child'
@@ -117,37 +70,27 @@ export function TodayPage() {
     label: `${c.emoji} ${c.name === 'Little Explorers' ? 'Explorers' : c.name.replace(' Class', '')}`,
   }))
 
-  const quickActions: Array<{
-    label: string
-    hint: string
-    icon: LucideIcon
-    tile: string
-    to: string
-  }> = [
+  const quickActions = [
     {
-      label: 'Take attendance',
-      hint: `${kids.length} children`,
+      label: 'Attendance',
       icon: CalendarCheck2,
       tile: 'bg-brand-soft text-brand-ink',
       to: '/attendance',
     },
     {
-      label: 'New daily log',
-      hint: 'Meals, naps & more',
+      label: 'New log',
       icon: NotebookPen,
       tile: 'bg-sun/25 text-ink',
       to: '/logs?new=1',
     },
     {
-      label: 'Send a notice',
-      hint: 'To families',
+      label: 'Send notice',
       icon: Megaphone,
       tile: 'bg-accent-soft text-ink',
       to: '/notices?new=1',
     },
     {
       label: 'Lesson plans',
-      hint: 'This week',
       icon: BookOpenCheck,
       tile: 'bg-sky/25 text-ink',
       to: '/lessons',
@@ -155,44 +98,33 @@ export function TodayPage() {
   ]
 
   return (
-    <motion.div
-      variants={staggerContainer}
-      initial="hidden"
-      animate="show"
-      className="space-y-5"
-    >
-      {/* Greeting hero */}
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4">
+      {/* Compact greeting hero */}
       <motion.section
         variants={fadeUp}
-        className="relative overflow-hidden rounded-[30px] border border-line bg-[linear-gradient(115deg,var(--color-sun-soft)_0%,var(--color-surface)_48%,var(--color-brand-soft)_100%)] p-5 shadow-card"
+        className="relative overflow-hidden rounded-[28px] border border-line bg-[linear-gradient(115deg,var(--color-sun-soft)_0%,var(--color-surface)_48%,var(--color-brand-soft)_100%)] p-5 shadow-card"
       >
         <div className="paper-dots pointer-events-none absolute inset-0 opacity-40" />
-        <SunDoodle className="pointer-events-none absolute right-5 top-5 size-11 text-sun/80 animate-spin-slow" />
+        <SunDoodle className="pointer-events-none absolute right-4 top-4 size-10 text-sun/80 animate-spin-slow" />
         <SparkleDoodle className="pointer-events-none absolute bottom-4 right-7 size-3.5 rotate-12 text-accent/70 animate-breathe" />
-
-        <div className="relative flex items-center justify-between gap-4">
-          <div className="min-w-0 max-w-lg">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 py-1.5 text-[11.5px] font-bold text-ink-2 shadow-sm backdrop-blur">
-              <CalendarDays className="size-3.5 text-brand" />
-              {formatLongDate(now)}
-            </span>
-            <h1 className="mt-3 max-w-[16rem] font-display text-[1.8rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink">
-              {greetingFor(now)}, Ms. {firstName(teacher.name)}!{' '}
-              <span aria-hidden="true">{greetingFor(now).includes('morning') ? '☀️' : '🌱'}</span>
-            </h1>
-            <p className="mt-2.5 max-w-md text-sm leading-relaxed text-ink-2">
-              {cls.name} has {kids.length} little sprouts today —{' '}
-              <strong className="font-bold text-ink">
-                {summary.present} present
-              </strong>{' '}
-              and {logsToday.length} {pluralize(logsToday.length, 'log')} already recorded.
-            </p>
-          </div>
+        <div className="relative">
+          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 py-1.5 text-[11.5px] font-bold text-ink-2 shadow-sm backdrop-blur">
+            <CalendarDays className="size-3.5 text-brand" />
+            {formatLongDate(now)}
+          </span>
+          <h1 className="mt-3 max-w-[16rem] font-display text-[1.8rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink">
+            {greetingFor(now)}, Ms. {firstName(teacher.name)}!{' '}
+            <span aria-hidden="true">{greetingFor(now).includes('morning') ? '☀️' : '🌱'}</span>
+          </h1>
+          <p className="mt-2 text-sm leading-relaxed text-ink-2">
+            {cls.name} · {summary.present} of {kids.length} here today · {logsToday.length}{' '}
+            {pluralize(logsToday.length, 'log')} shared
+          </p>
         </div>
       </motion.section>
 
       {/* Class picker */}
-      <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-2">
+      <motion.div variants={fadeUp}>
         <SegmentedControl
           options={classOptions}
           value={classId}
@@ -202,303 +134,187 @@ export function TodayPage() {
         />
       </motion.div>
 
-      {/* Mini stats */}
-      <div className="grid grid-cols-2 gap-3">
-        <MiniStat
-          label="Attendance today"
-          value={summary.rate}
-          decimals={1}
-          suffix="%"
-          icon={CalendarCheck2}
-          tile="bg-brand-soft text-brand-ink"
-          helper={`${summary.present} present · ${summary.absent} absent`}
-        />
-        <MiniStat
-          label="Logs today"
-          value={logsToday.length}
-          icon={NotebookPen}
-          tile="bg-sky/25 text-ink"
-          helper="Shared with families"
-        />
-        <MiniStat
-          label="Health checks"
-          value={healthChecks.length}
-          icon={HeartPulse}
-          tile="bg-berry/20 text-ink"
-          helper={
-            healthChecks.length > 0
-              ? 'Temperature & wellbeing'
-              : 'All good so far today'
-          }
-        />
-        <MiniStat
-          label="Lessons ahead"
-          value={plansForClass.filter((p) => p.date >= todayKey).length}
-          icon={BookOpenCheck}
-          tile="bg-accent-soft text-ink"
-          helper={
-            nextPlan
-              ? `Next: ${nextPlan.subject.split(':')[0]}`
-              : 'Nothing planned yet'
-          }
-        />
-      </div>
-
-      {/* Quick actions */}
+      {/* Quick actions — single slim row */}
       <motion.div variants={fadeUp}>
-        <Panel className="p-4">
-          <div className="mb-3 flex items-center justify-between gap-2">
-            <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
-              Quick actions
-            </h2>
-            <span className="text-xs font-bold text-ink-3">One tap, done</span>
-          </div>
-          <div className="grid grid-cols-2 gap-2.5">
-            {quickActions.map((action) => (
-              <motion.button
-                key={action.label}
-                type="button"
-                whileHover={{ y: -3 }}
-                whileTap={{ scale: 0.97 }}
-                transition={{ type: 'spring', stiffness: 320, damping: 24 }}
-                onClick={() => navigate(action.to)}
-                className="group flex cursor-pointer flex-col items-start gap-2.5 rounded-2xl border border-line bg-surface-2/50 p-3.5 text-left transition-colors hover:bg-surface-2"
+        <Panel className="grid grid-cols-4 gap-1 p-2">
+          {quickActions.map((action) => (
+            <motion.button
+              key={action.label}
+              type="button"
+              whileTap={{ scale: 0.94 }}
+              onClick={() => navigate(action.to)}
+              className="flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl px-1 py-2.5 text-center transition-colors hover:bg-surface-2"
+            >
+              <span
+                className={cn(
+                  'flex size-11 items-center justify-center rounded-2xl',
+                  action.tile,
+                )}
               >
-                <span
-                  className={cn(
-                    'flex size-11 items-center justify-center rounded-2xl transition-transform duration-300 group-hover:-rotate-6 group-hover:scale-105',
-                    action.tile,
-                  )}
-                >
-                  <action.icon className="size-5" strokeWidth={2.2} />
-                </span>
-                <span>
-                  <span className="block text-[13.5px] font-extrabold leading-tight text-ink">
-                    {action.label}
-                  </span>
-                  <span className="mt-0.5 block text-[11.5px] font-semibold text-ink-3">
-                    {action.hint}
-                  </span>
-                </span>
-              </motion.button>
-            ))}
+                <action.icon className="size-[19px]" strokeWidth={2.2} />
+              </span>
+              <span className="text-[11px] font-extrabold leading-tight text-ink">
+                {action.label}
+              </span>
+            </motion.button>
+          ))}
+        </Panel>
+      </motion.div>
+
+      {/* Compact stats strip */}
+      <motion.div variants={fadeUp}>
+        <Panel className="grid grid-cols-3 divide-x divide-line p-3.5">
+          <div className="px-2 text-center">
+            <p className="text-[10.5px] font-extrabold uppercase tracking-wide text-ink-3">
+              Attendance
+            </p>
+            <p className="mt-1 font-display text-[1.55rem] font-semibold leading-none text-ink">
+              <AnimatedNumber value={summary.rate} decimals={0} suffix="%" />
+            </p>
+            <p className="mt-1 text-[10.5px] font-semibold text-ink-3">
+              {summary.present}/{kids.length} here
+            </p>
+          </div>
+          <div className="px-2 text-center">
+            <p className="text-[10.5px] font-extrabold uppercase tracking-wide text-ink-3">
+              Logs today
+            </p>
+            <p className="mt-1 font-display text-[1.55rem] font-semibold leading-none text-ink">
+              <AnimatedNumber value={logsToday.length} />
+            </p>
+            <p className="mt-1 text-[10.5px] font-semibold text-ink-3">shared with families</p>
+          </div>
+          <div className="px-2 text-center">
+            <p className="text-[10.5px] font-extrabold uppercase tracking-wide text-ink-3">
+              Plans ahead
+            </p>
+            <p className="mt-1 font-display text-[1.55rem] font-semibold leading-none text-ink">
+              <AnimatedNumber value={upcomingPlans.length} />
+            </p>
+            <p className="mt-1 text-[10.5px] font-semibold text-ink-3">on the planner</p>
           </div>
         </Panel>
       </motion.div>
 
-      <div className="grid grid-cols-1 gap-5">
-        {/* Left column */}
-        <div className="space-y-5">
-          {nextPlan && (
-            <motion.div variants={fadeUp}>
-              <Panel className="p-5">
-                <div className="mb-3 flex items-center justify-between gap-2">
-                  <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
-                    {todayPlans.length > 0 ? "Today's lesson plan" : 'Next lesson plan'}
-                  </h2>
+      {/* Next lesson — slim row */}
+      <motion.div variants={fadeUp}>
+        <button
+          type="button"
+          onClick={() => navigate('/lessons')}
+          className="flex w-full cursor-pointer items-center gap-3 rounded-3xl border border-line bg-surface p-3.5 text-left shadow-card transition active:scale-[0.99]"
+        >
+          <span className="flex size-10 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-ink">
+            <BookOpenCheck className="size-[18px]" strokeWidth={2.2} />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-ink-3">
+              {nextPlan
+                ? `${relativeDayLabel(parseDateKey(nextPlan.date))} · ${nextPlan.activityOfLesson ? 'Next lesson' : 'Lesson'}`
+                : 'Lesson planner'}
+            </span>
+            <span className="mt-0.5 block truncate text-[13.5px] font-extrabold text-ink">
+              {nextPlan ? nextPlan.subject : 'Plan your first lesson'}
+            </span>
+          </span>
+          <ChevronRight className="size-4 shrink-0 text-ink-3" />
+        </button>
+      </motion.div>
+
+      {/* Today's timeline */}
+      <motion.div variants={fadeUp}>
+        <Panel className="p-4">
+          <div className="mb-1 flex items-center justify-between gap-2">
+            <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
+              Today&apos;s timeline
+            </h2>
+            <button
+              type="button"
+              onClick={() => navigate('/logs')}
+              className="inline-flex cursor-pointer items-center gap-0.5 rounded-lg px-1.5 py-1 text-xs font-extrabold text-brand-ink transition hover:bg-brand-soft"
+            >
+              View all
+              <ChevronRight className="size-3.5" />
+            </button>
+          </div>
+          {recentLogs.length === 0 ? (
+            <p className="py-3 text-sm text-ink-2">
+              No logs yet today — tap <span className="font-bold text-ink">New log</span> to share
+              the first moment.
+            </p>
+          ) : (
+            <div className="divide-y divide-line/70">
+              {recentLogs.map((log) => {
+                const meta = ACTIVITY_META[log.activity]
+                const Icon = meta.icon
+                const names = log.studentIds.filter((id) => kidIds.has(id)).map(studentName)
+                return (
                   <button
+                    key={log.id}
                     type="button"
-                    onClick={() => navigate('/lessons')}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-extrabold text-brand-ink transition hover:bg-brand-soft"
+                    onClick={() => navigate('/logs')}
+                    className="flex w-full cursor-pointer items-center gap-3 py-2.5 text-left first:pt-2 last:pb-0"
                   >
-                    All plans
-                    <ChevronRight className="size-3.5" />
+                    <span
+                      className={cn(
+                        'flex size-9 shrink-0 items-center justify-center rounded-2xl',
+                        meta.bubble,
+                      )}
+                    >
+                      <Icon className="size-4" strokeWidth={2.2} />
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[13px] font-bold text-ink">
+                        {logTitle(log)}
+                        <span className="font-semibold text-ink-2"> · {describeLog(log)}</span>
+                      </span>
+                      <span className="mt-0.5 block truncate text-[11.5px] font-semibold text-ink-3">
+                        {names.length <= 2
+                          ? names.join(', ')
+                          : `${names.slice(0, 2).join(', ')} +${names.length - 2}`}
+                      </span>
+                    </span>
+                    <span className="shrink-0 text-[11.5px] font-extrabold text-ink-2">
+                      {formatTime(new Date(log.loggedAt))}
+                    </span>
                   </button>
-                </div>
-                <div className="flex flex-wrap items-start gap-4">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-ink">
-                    <BookOpenCheck className="size-5" strokeWidth={2.2} />
-                  </span>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="font-display text-[1.15rem] font-semibold leading-tight text-ink">
-                        {nextPlan.subject}
-                      </h3>
-                      <Badge tone="neutral">
-                        {relativeDayLabel(parseDateKey(nextPlan.date))} ·{' '}
-                        {formatLessonTime(nextPlan.time)}
-                      </Badge>
-                    </div>
-                    <p className="mt-1.5 text-sm leading-relaxed text-ink-2">
-                      {nextPlan.activityOfLesson ?? 'A lovely activity is planned for the class.'}
-                    </p>
-                    {nextPlan.materials && (
-                      <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs font-semibold text-ink-3">
-                        <span className="font-extrabold text-ink-2">Materials:</span>{' '}
-                        {nextPlan.materials}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </Panel>
-            </motion.div>
+                )
+              })}
+            </div>
           )}
+        </Panel>
+      </motion.div>
 
-          <motion.div variants={fadeUp}>
-            <Panel className="p-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
-                    Today&apos;s timeline
-                  </h2>
-                  <p className="mt-0.5 text-xs font-semibold text-ink-3">
-                    Latest moments from {cls.name}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => navigate('/logs')}
-                  className="inline-flex cursor-pointer items-center gap-1 rounded-lg px-1.5 py-1 text-xs font-extrabold text-brand-ink transition hover:bg-brand-soft"
-                >
-                  View all
-                  <ChevronRight className="size-3.5" />
-                </button>
-              </div>
-              <div className="divide-y divide-line/70">
-                {recentLogs.map((log) => {
-                  const meta = ACTIVITY_META[log.activity]
-                  const Icon = meta.icon
-                  const names = log.studentIds
-                    .filter((id) => kidIds.has(id))
-                    .map(studentName)
-                  return (
-                    <div key={log.id} className="flex items-center gap-3 py-3 first:pt-1 last:pb-0">
-                      <span
-                        className={cn(
-                          'flex size-10 shrink-0 items-center justify-center rounded-2xl',
-                          meta.bubble,
-                        )}
-                      >
-                        <Icon className="size-[18px]" strokeWidth={2.2} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate text-sm font-bold text-ink">
-                          {logTitle(log)}
-                          <span className="font-semibold text-ink-2"> · {describeLog(log)}</span>
-                        </p>
-                        <p className="mt-0.5 truncate text-xs text-ink-3">
-                          {names.length <= 2 ? names.join(', ') : `${names.slice(0, 2).join(', ')} +${names.length - 2}`}
-                        </p>
-                      </div>
-                      <span className="shrink-0 text-xs font-extrabold text-ink-2">
-                        {formatTime(new Date(log.loggedAt))}
-                      </span>
-                    </div>
-                  )
-                })}
-              </div>
-            </Panel>
-          </motion.div>
-        </div>
-
-        {/* Right column */}
-        <div className="space-y-5">
-          <motion.div variants={fadeUp}>
-            <Panel className="p-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
-                    Our class
-                  </h2>
-                  <p className="mt-0.5 text-xs font-semibold text-ink-3">
-                    Tap a child to see their profile
-                  </p>
-                </div>
-                <ClassChip classRoom={cls} />
-              </div>
-              <div className="grid grid-cols-1 gap-1.5">
-                {kids.slice(0, 6).map((kid) => {
-                  const st = todayRecord?.statuses[kid.id]
-                  return (
-                    <button
-                      key={kid.id}
-                      type="button"
-                      onClick={() => navigate(`/class?student=${kid.id}`)}
-                      className="flex cursor-pointer items-center gap-2.5 rounded-2xl p-2 text-left transition hover:bg-surface-2"
-                    >
-                      <Avatar name={kid.fullName} tone={kid.avatarTone} size="sm" />
-                      <span className="min-w-0 flex-1 truncate text-[13px] font-bold text-ink">
-                        {kid.fullName}
-                      </span>
-                      <span
-                        className={cn(
-                          'size-2 shrink-0 rounded-full',
-                          st === 'absent' ? 'bg-accent' : 'bg-brand',
-                        )}
-                        title={st === 'absent' ? 'Absent' : 'Present'}
-                      />
-                    </button>
-                  )
-                })}
-              </div>
-              <button
-                type="button"
-                onClick={() => navigate('/class')}
-                className="mt-3 flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-2xl bg-surface-2 py-2.5 text-xs font-extrabold text-ink-2 transition hover:bg-surface-3 hover:text-ink"
-              >
-                View full roster
-                <ArrowRight className="size-3.5" />
-              </button>
-            </Panel>
-          </motion.div>
-
-          <motion.div variants={fadeUp}>
-            <Panel className="p-5">
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
-                  Care reminders
-                </h2>
-                <span className="flex size-9 items-center justify-center rounded-xl bg-berry/20 text-ink">
-                  <Sparkles className="size-4" />
-                </span>
-              </div>
-              {healthChecks.length === 0 && allergyKids.length === 0 ? (
-                <p className="text-sm text-ink-2">Everyone is healthy and comfy today! 🌿</p>
-              ) : (
-                <div className="space-y-2.5">
-                  {healthChecks.map((log) => (
-                    <div
-                      key={log.id}
-                      className="flex items-start gap-2.5 rounded-2xl bg-surface-2/60 p-3"
-                    >
-                      <span className={cn('mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-xl', ACTIVITY_META[log.activity].bubble)}>
-                        {log.activity === 'temperature' ? (
-                          <span className="text-[10px] font-extrabold">°C</span>
-                        ) : (
-                          <HeartPulse className="size-3.5" />
-                        )}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-[13px] font-bold text-ink">
-                          {log.studentIds.map(studentName).join(', ')}
-                        </p>
-                        <p className="text-xs font-semibold text-ink-3">
-                          {describeLog(log)}
-                          {log.medicine ? ` · ${log.medicine}` : ''}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                  {allergyKids.length > 0 && (
-                    <div className="rounded-2xl bg-sun-soft/70 p-3">
-                      <p className="text-[11px] font-extrabold uppercase tracking-[0.1em] text-ink-3">
-                        Allergy reminders
-                      </p>
-                      <ul className="mt-1.5 space-y-1">
-                        {allergyKids.map((k) => (
-                          <li key={k.id} className="text-xs font-semibold text-ink-2">
-                            <span className="font-bold text-ink">{k.fullName}</span> — {k.allergies}
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
-                  )}
-                </div>
-              )}
-            </Panel>
-          </motion.div>
-        </div>
-      </div>
+      {/* Care note — only appears when there is something worth flagging */}
+      {(healthChecks.length > 0 || allergyKids.length > 0) && (
+        <motion.div variants={fadeUp}>
+          <Panel className="space-y-2 p-4">
+            <div className="flex items-center gap-2">
+              <span className="flex size-8 items-center justify-center rounded-xl bg-berry/20 text-ink">
+                <HeartPulse className="size-4" />
+              </span>
+              <h2 className="font-display text-[1.05rem] font-semibold text-ink">Care note</h2>
+              <Badge tone="berry" className="ml-auto">
+                {healthChecks.length + allergyKids.length} to know
+              </Badge>
+            </div>
+            {healthChecks.map((log) => (
+              <p key={log.id} className="text-xs leading-relaxed text-ink-2">
+                <span className="font-bold text-ink">
+                  {log.studentIds.map(studentName).join(', ')}
+                </span>{' '}
+                — {describeLog(log)}
+                {log.medicine ? ` · ${log.medicine}` : ''}
+              </p>
+            ))}
+            {allergyKids.length > 0 && (
+              <p className="text-xs leading-relaxed text-ink-2">
+                <span className="font-bold text-ink">Allergy reminders</span> —{' '}
+                {allergyKids.map((k) => `${k.fullName} (${k.allergies?.toLowerCase()})`).join(' · ')}
+              </p>
+            )}
+          </Panel>
+        </motion.div>
+      )}
     </motion.div>
   )
 }

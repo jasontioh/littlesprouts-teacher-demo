@@ -1,15 +1,11 @@
 import { motion } from 'motion/react'
 import {
-  Bell,
-  CalendarCheck2,
   Check,
   LogOut,
   Mail,
   Moon,
-  NotebookPen,
   Phone,
   RefreshCw,
-  Sparkles,
   Sun,
 } from 'lucide-react'
 import { useState } from 'react'
@@ -22,7 +18,7 @@ import {
   Badge,
   Panel,
 } from '../components/ui/primitives'
-import { fadeUp, staggerContainer, springSoft } from '../lib/motion'
+import { fadeUp, springSoft, staggerContainer } from '../lib/motion'
 import { cn } from '../lib/utils'
 import { summarizeAttendance, useAppStore } from '../store/AppStore'
 import { useTheme } from '../store/ThemeContext'
@@ -69,10 +65,8 @@ export function ProfilePage() {
   const teacher = teachers.find((t) => t.id === 't1')!
   const cls = classes.find((c) => c.id === 'c1')!
   const kids = students.filter((s) => s.classId === cls.id)
-  const todayKey = new Date()
-  const record = attendance.find(
-    (r) => r.date === todayKey.toISOString().slice(0, 10) && r.classId === cls.id,
-  )
+  const todayKey = new Date().toISOString().slice(0, 10)
+  const record = attendance.find((r) => r.date === todayKey && r.classId === cls.id)
   const summary = summarizeAttendance(
     record,
     kids.map((k) => k.id),
@@ -89,192 +83,167 @@ export function ProfilePage() {
   })
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-5">
-      {/* Profile hero */}
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4">
+      {/* Compact profile hero */}
       <motion.section
         variants={fadeUp}
-        className="relative overflow-hidden rounded-[30px] border border-line bg-[linear-gradient(120deg,var(--color-sun-soft),var(--color-surface)_55%,var(--color-brand-soft))] p-5 shadow-card"
+        className="relative overflow-hidden rounded-[28px] border border-line bg-[linear-gradient(120deg,var(--color-sun-soft),var(--color-surface)_55%,var(--color-brand-soft))] p-4 shadow-card"
       >
         <div className="paper-dots pointer-events-none absolute inset-0 opacity-40" />
-        <div className="relative flex flex-col gap-4">
+        <div className="relative flex items-center gap-3.5">
           <Avatar
             name={teacher.name}
             tone={teacher.avatarTone}
-            size="2xl"
+            size="xl"
             className="shadow-soft ring-4 ring-surface"
           />
           <div className="min-w-0 flex-1">
-            <p className="text-[10.5px] font-extrabold uppercase tracking-[0.14em] text-ink-3">
+            <p className="text-[10px] font-extrabold uppercase tracking-[0.14em] text-ink-3">
               Teacher profile
             </p>
-            <h1 className="mt-0.5 font-display text-[1.9rem] font-semibold leading-tight tracking-[-0.02em] text-ink">
+            <h1 className="mt-0.5 font-display text-[1.55rem] font-semibold leading-tight tracking-[-0.02em] text-ink">
               {teacher.name}
             </h1>
-            <div className="mt-1.5 flex flex-wrap items-center gap-2">
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
               <Badge tone="neutral">{teacher.role}</Badge>
               <ClassChip classRoom={cls} />
               <Badge tone="brand">
-                <Check className="size-3.5" strokeWidth={3} /> App connected
+                <Check className="size-3" strokeWidth={3} /> Connected
               </Badge>
             </div>
           </div>
         </div>
-        <div className="relative mt-5 flex flex-col gap-2 border-t border-line/80 pt-4 text-sm font-semibold text-ink-2">
+        <div className="relative mt-3 flex flex-col gap-1.5 border-t border-line/80 pt-3 text-xs font-semibold text-ink-2">
           <span className="inline-flex items-center gap-2">
-            <Mail className="size-4 text-ink-3" /> {teacher.email}
+            <Mail className="size-3.5 shrink-0 text-ink-3" /> {teacher.email}
           </span>
           <span className="inline-flex items-center gap-2">
-            <Phone className="size-4 text-ink-3" /> {teacher.phone}
-          </span>
-          <span className="inline-flex items-center gap-2">
-            <Sparkles className="size-4 text-ink-3" /> {cls.room}
+            <Phone className="size-3.5 shrink-0 text-ink-3" /> {teacher.phone} · {cls.room.split(' · ')[0]}
           </span>
         </div>
       </motion.section>
 
-      {/* Stats */}
-      <div className="grid grid-cols-3 gap-3">
-        {[
-          {
-            label: 'Little sprouts',
-            value: kids.length,
-            icon: Sparkles,
-            tile: 'bg-sun/25 text-ink',
-          },
-          {
-            label: 'Logs today',
-            value: classLogsToday.length,
-            icon: NotebookPen,
-            tile: 'bg-sky/25 text-ink',
-          },
-          {
-            label: 'Attendance',
-            value: summary.rate,
-            suffix: '%',
-            icon: CalendarCheck2,
-            tile: 'bg-brand-soft text-brand-ink',
-          },
-        ].map((stat) => (
-          <motion.div
-            key={stat.label}
-            variants={fadeUp}
-            className="rounded-3xl border border-line bg-surface p-4 shadow-card"
-          >
-            <span className={cn('flex size-9 items-center justify-center rounded-xl', stat.tile)}>
-              <stat.icon className="size-4" strokeWidth={2.2} />
-            </span>
-            <p className="mt-2.5 font-display text-[1.8rem] font-semibold leading-none tracking-[-0.02em] text-ink">
-              <AnimatedNumber value={stat.value} suffix={stat.suffix ?? ''} />
-            </p>
-            <p className="mt-1.5 text-[11.5px] font-bold text-ink-3">{stat.label}</p>
-          </motion.div>
-        ))}
-      </div>
-
-      {/* Appearance */}
+      {/* Compact stats strip */}
       <motion.div variants={fadeUp}>
-        <Panel className="p-5">
-          <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-ink">
-            Appearance
-          </h2>
-          <p className="mt-0.5 text-sm text-ink-2">Pick whichever feels cosier for your classroom.</p>
-          <div className="mt-4 grid grid-cols-2 gap-3">
-            {(['light', 'dark'] as const).map((mode) => {
-              const active = theme === mode
-              return (
-                <button
-                  key={mode}
-                  type="button"
-                  onClick={() => {
-                    if (theme !== mode) toggleTheme()
-                  }}
-                  className={cn(
-                    'flex cursor-pointer items-center gap-3 rounded-2xl border-2 p-3.5 text-left transition active:scale-[0.98]',
-                    active
-                      ? 'border-brand bg-brand-soft/60'
-                      : 'border-line bg-surface-2/50 hover:border-line-strong',
-                  )}
-                >
-                  <span
-                    className={cn(
-                      'flex size-10 items-center justify-center rounded-xl',
-                      mode === 'light' ? 'bg-sun-soft text-ink' : 'bg-sidebar text-sun',
-                    )}
-                  >
-                    {mode === 'light' ? <Sun className="size-4.5" /> : <Moon className="size-4.5" />}
-                  </span>
-                  <span>
-                    <span className="block text-sm font-extrabold text-ink">
-                      {mode === 'light' ? 'Morning cream' : 'Forest evening'}
-                    </span>
-                    <span className="block text-[11.5px] font-semibold text-ink-3">
-                      {mode === 'light' ? 'Light theme' : 'Dark theme'}
-                    </span>
-                  </span>
-                </button>
-              )
-            })}
+        <Panel className="grid grid-cols-3 divide-x divide-line p-3.5">
+          <div className="px-2 text-center">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-ink-3">
+              Little sprouts
+            </p>
+            <p className="mt-1 font-display text-[1.55rem] font-semibold leading-none text-ink">
+              <AnimatedNumber value={kids.length} />
+            </p>
+          </div>
+          <div className="px-2 text-center">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-ink-3">
+              Logs today
+            </p>
+            <p className="mt-1 font-display text-[1.55rem] font-semibold leading-none text-ink">
+              <AnimatedNumber value={classLogsToday.length} />
+            </p>
+          </div>
+          <div className="px-2 text-center">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-ink-3">
+              Attendance
+            </p>
+            <p className="mt-1 font-display text-[1.55rem] font-semibold leading-none text-ink">
+              <AnimatedNumber value={summary.rate} suffix="%" />
+            </p>
           </div>
         </Panel>
       </motion.div>
 
-      {/* Notifications */}
+      {/* Preferences: appearance + notifications in one calm card */}
       <motion.div variants={fadeUp}>
-        <Panel className="p-5">
-          <div className="flex items-center gap-2">
-            <span className="flex size-9 items-center justify-center rounded-xl bg-accent-soft text-ink">
-              <Bell className="size-4" />
-            </span>
+        <Panel className="divide-y divide-line p-4">
+          <div className="flex items-center justify-between gap-3 pb-3.5">
             <div>
-              <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-ink">
-                Notifications
+              <h2 className="font-display text-[1.05rem] font-semibold leading-tight text-ink">
+                Appearance
               </h2>
-              <p className="text-sm text-ink-2">Gentle nudges, only when they help.</p>
+              <p className="text-[11px] font-semibold text-ink-3">Cosy for your classroom</p>
+            </div>
+            <div className="flex items-center gap-1 rounded-2xl border border-line bg-surface-2 p-1">
+              {(['light', 'dark'] as const).map((mode) => {
+                const active = theme === mode
+                return (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => {
+                      if (!active) toggleTheme()
+                    }}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-2.5 py-1.5 text-[11.5px] font-bold transition',
+                      active
+                        ? 'bg-surface text-ink shadow-sm'
+                        : 'text-ink-3 hover:text-ink',
+                    )}
+                  >
+                    {mode === 'light' ? (
+                      <Sun className="size-3.5" />
+                    ) : (
+                      <Moon className="size-3.5" />
+                    )}
+                    {mode === 'light' ? 'Light' : 'Dark'}
+                  </button>
+                )
+              })}
             </div>
           </div>
-          <div className="mt-4 space-y-3">
-            {(
-              [
-                ['dailySummary', 'Daily summary', 'A wrap-up of your class at 5:00 pm'],
-                ['parentReplies', 'Parent replies', 'When a family responds to a notice'],
-                ['healthAlerts', 'Health alerts', 'Temperature or wellbeing check reminders'],
-              ] as const
-            ).map(([key, label, hint]) => (
-              <div
-                key={key}
-                className="flex items-center justify-between gap-3 rounded-2xl bg-surface-2/50 p-3.5"
-              >
-                <div>
-                  <p className="text-sm font-bold text-ink">{label}</p>
-                  <p className="text-xs font-semibold text-ink-3">{hint}</p>
+
+          <div className="pt-3.5">
+            <h2 className="font-display text-[1.05rem] font-semibold leading-tight text-ink">
+              Notifications
+            </h2>
+            <p className="mb-1 text-[11px] font-semibold text-ink-3">
+              Gentle nudges, only when they help
+            </p>
+            <div className="divide-y divide-line/70">
+              {(
+                [
+                  ['dailySummary', 'Daily summary', 'Class wrap-up at 5:00 pm'],
+                  ['parentReplies', 'Parent replies', 'When a family responds'],
+                  ['healthAlerts', 'Health alerts', 'Check-up reminders'],
+                ] as const
+              ).map(([key, label, hint]) => (
+                <div key={key} className="flex items-center justify-between gap-3 py-2.5">
+                  <div>
+                    <p className="text-[13px] font-bold text-ink">{label}</p>
+                    <p className="text-[11px] font-semibold text-ink-3">{hint}</p>
+                  </div>
+                  <Toggle
+                    checked={prefs[key]}
+                    onChange={(v) => setPrefs({ ...prefs, [key]: v })}
+                    label={label}
+                  />
                 </div>
-                <Toggle
-                  checked={prefs[key]}
-                  onChange={(v) => setPrefs({ ...prefs, [key]: v })}
-                  label={label}
-                />
-              </div>
-            ))}
+              ))}
+            </div>
           </div>
         </Panel>
       </motion.div>
 
       {/* Demo controls */}
       <motion.div variants={fadeUp}>
-        <Panel className="flex flex-col gap-3 p-5">
+        <Panel className="space-y-3 p-4">
           <div>
-            <h2 className="font-display text-lg font-semibold text-ink">Demo controls</h2>
-            <p className="mt-0.5 text-sm text-ink-2">
+            <h2 className="font-display text-[1.05rem] font-semibold leading-tight text-ink">
+              Demo controls
+            </h2>
+            <p className="mt-0.5 text-[11px] font-semibold text-ink-3">
               Everything resets fresh when you reload the demo.
             </p>
           </div>
-          <div className="flex flex-wrap gap-2.5">
-            <Button variant="secondary" onClick={() => window.location.reload()}>
-              <RefreshCw className="size-4" />
+          <div className="flex gap-2">
+            <Button variant="secondary" size="sm" className="flex-1" onClick={() => window.location.reload()}>
+              <RefreshCw className="size-3.5" />
               Reset demo
             </Button>
             <Button
               variant="ghost"
+              size="sm"
+              className="flex-1"
               onClick={() =>
                 toast({
                   title: "You're staying signed in!",
@@ -283,7 +252,7 @@ export function ProfilePage() {
                 })
               }
             >
-              <LogOut className="size-4" />
+              <LogOut className="size-3.5" />
               Sign out
             </Button>
           </div>

@@ -1,6 +1,15 @@
 import { motion } from 'motion/react'
-import { BookOpenCheck, CalendarDays, ChevronRight, Clock, Plus, Users } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import {
+  BookOpenCheck,
+  CalendarDays,
+  ChevronRight,
+  Clock,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+} from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { format } from 'date-fns'
 import { useSearchParams } from 'react-router-dom'
 import type { LessonPlan } from '../data/types'
@@ -31,12 +40,14 @@ import { useToast } from '../store/ToastContext'
 type PlanTab = 'upcoming' | 'past' | 'all'
 
 export function LessonsPage() {
-  const { lessonPlans, classes, teachers, students, addLessonPlan } = useAppStore()
+  const { lessonPlans, classes, teachers, students, addLessonPlan, updateLessonPlan, deleteLessonPlan } =
+    useAppStore()
   const { classId } = useTeacherClass()
   const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
   const [tab, setTab] = useState<PlanTab>('upcoming')
   const [modalOpen, setModalOpen] = useState(false)
+  const [editingPlan, setEditingPlan] = useState<LessonPlan | null>(null)
 
   const cls = classes.find((c) => c.id === classId)!
   const todayKey = toDateKey(new Date())
@@ -81,35 +92,67 @@ export function LessonsPage() {
 
   const teacherFor = (id: string) => teachers.find((t) => t.id === id)
 
+  const openCreate = () => {
+    setEditingPlan(null)
+    setModalOpen(true)
+  }
+
+  const openEdit = (plan: LessonPlan) => {
+    closeDrawer()
+    setEditingPlan(plan)
+    setModalOpen(true)
+  }
+
+  const handleDelete = (plan: LessonPlan) => {
+    deleteLessonPlan(plan.id)
+    closeDrawer()
+    toast({
+      title: 'Lesson plan removed',
+      description: `${plan.subject} was deleted from the planner.`,
+      tone: 'info',
+    })
+  }
+
+  const handleSave = (payload: Omit<LessonPlan, 'id'>) => {
+    if (editingPlan) {
+      updateLessonPlan(editingPlan.id, payload)
+      toast({
+        title: 'Lesson plan updated!',
+        description: `${payload.subject} has been saved.`,
+      })
+    } else {
+      addLessonPlan(payload)
+      toast({
+        title: 'Lesson plan added!',
+        description: `${payload.subject} is now on the ${cls.name} planner.`,
+      })
+    }
+    setModalOpen(false)
+    setEditingPlan(null)
+  }
+
   return (
     <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4">
       <motion.div variants={fadeUp}>
-        <Panel className="p-4">
-          <div className="flex flex-col gap-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-ink">
-                  {cls.name} planner
-                </h2>
-                <ClassChip classRoom={cls} />
-              </div>
-              <Button onClick={() => setModalOpen(true)} className="w-full">
-                <Plus className="size-4.5" strokeWidth={2.6} />
-                New plan
-              </Button>
-            </div>
-            <SegmentedControl<PlanTab>
-              layoutId="plans-tab"
-              value={tab}
-              onChange={setTab}
-              size="sm"
-              options={[
-                { value: 'upcoming', label: 'Upcoming' },
-                { value: 'past', label: 'Past' },
-                { value: 'all', label: 'All', count: classPlans.length },
-              ]}
-            />
+        <Panel className="space-y-3 p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <ClassChip classRoom={cls} />
+            <Button size="sm" onClick={openCreate}>
+              <Plus className="size-4" strokeWidth={2.6} />
+              New plan
+            </Button>
           </div>
+          <SegmentedControl<PlanTab>
+            layoutId="plans-tab"
+            value={tab}
+            onChange={setTab}
+            size="sm"
+            options={[
+              { value: 'upcoming', label: 'Upcoming' },
+              { value: 'past', label: 'Past' },
+              { value: 'all', label: 'All', count: classPlans.length },
+            ]}
+          />
         </Panel>
       </motion.div>
 
@@ -120,7 +163,7 @@ export function LessonsPage() {
             title="Nothing planned here yet"
             description="Switch tabs or sketch out a new lesson for your class."
             action={
-              <Button onClick={() => setModalOpen(true)}>
+              <Button onClick={openCreate}>
                 <Plus className="size-4" /> New plan
               </Button>
             }
@@ -131,7 +174,7 @@ export function LessonsPage() {
           const date = parseDateKey(dateKey)
           return (
             <motion.div key={dateKey} variants={fadeUp}>
-              <div className="mb-2.5 flex items-center gap-2.5 px-1">
+              <div className="mb-2 flex items-center gap-2.5 px-1">
                 <span
                   className={cn(
                     'flex size-9 flex-col items-center justify-center rounded-xl text-[10px] font-extrabold uppercase leading-none',
@@ -144,13 +187,13 @@ export function LessonsPage() {
                   <span>{format(date, 'MMM')}</span>
                 </span>
                 <div>
-                  <h2 className="font-display text-lg font-semibold leading-tight tracking-[-0.01em] text-ink">
+                  <h2 className="font-display text-[1.05rem] font-semibold leading-tight tracking-[-0.01em] text-ink">
                     {relativeDayLabel(date)}
                   </h2>
-                  <p className="text-xs font-semibold text-ink-3">{formatLongDate(date)}</p>
+                  <p className="text-[11px] font-semibold text-ink-3">{formatLongDate(date)}</p>
                 </div>
               </div>
-              <div className="space-y-2.5">
+              <div className="space-y-2">
                 {plans.map((plan, idx) => {
                   const teacher = teacherFor(plan.teacherId)
                   return (
@@ -160,37 +203,35 @@ export function LessonsPage() {
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: Math.min(idx * 0.04, 0.2), duration: 0.3 }}
-                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.99 }}
                       onClick={() => openPlan(plan.id)}
-                      className="group flex w-full cursor-pointer items-center gap-3.5 rounded-3xl border border-line bg-surface p-4 text-left shadow-card transition-colors hover:border-line-strong"
+                      className="group flex w-full cursor-pointer items-center gap-3 rounded-2xl border border-line bg-surface p-3.5 text-left shadow-card transition-colors hover:border-line-strong"
                     >
+                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-ink">
+                        <BookOpenCheck className="size-4" strokeWidth={2.2} />
+                      </span>
                       <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-[1.05rem] font-semibold leading-tight tracking-[-0.01em] text-ink">
-                            {plan.subject}
-                          </h3>
-                          {plan.date < todayKey && <Badge tone="neutral">Completed</Badge>}
-                        </div>
-                        <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs font-semibold text-ink-3">
-                          <span className="inline-flex items-center gap-1.5">
-                            <Clock className="size-3.5" />
+                        <h3 className="truncate text-[13.5px] font-extrabold leading-tight text-ink">
+                          {plan.subject}
+                        </h3>
+                        <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-semibold text-ink-3">
+                          <span className="inline-flex items-center gap-1">
+                            <Clock className="size-3" />
                             {formatLessonTime(plan.time)}
                           </span>
-                          <span className="inline-flex items-center gap-1.5">
-                            <Users className="size-3.5" />
-                            {plan.numberOfChildren} children · age {plan.ageOfChildren}
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="size-3" />
+                            {plan.numberOfChildren} children
                           </span>
                           {teacher && (
-                            <span className="inline-flex items-center gap-1.5 text-ink-2">
+                            <span className="inline-flex items-center gap-1 text-ink-2">
                               <Avatar name={teacher.name} tone={teacher.avatarTone} size="xs" />
-                              {teacher.name}
+                              {teacher.name.replace(/^(Ms\.|Mr\.)\s+/, '')}
                             </span>
                           )}
-                        </div>
+                        </p>
                       </div>
-                      <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 text-ink-3 transition group-hover:bg-brand-soft group-hover:text-brand-ink">
-                        <ChevronRight className="size-4" />
-                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-ink-3" />
                     </motion.button>
                   )
                 })}
@@ -200,22 +241,25 @@ export function LessonsPage() {
         })
       )}
 
-      <PlanDrawer plan={selected} onClose={closeDrawer} classes={classes} teachers={teachers} />
+      <PlanDrawer
+        plan={selected}
+        onClose={closeDrawer}
+        onEdit={openEdit}
+        onDelete={handleDelete}
+        classes={classes}
+        teachers={teachers}
+      />
 
-      <NewPlanModal
+      <PlanModal
         open={modalOpen}
-        onClose={() => setModalOpen(false)}
+        onClose={() => {
+          setModalOpen(false)
+          setEditingPlan(null)
+        }}
+        onSave={handleSave}
+        plan={editingPlan}
         cls={cls}
         classSize={students.filter((s) => s.classId === classId).length}
-        teacherName={cls.teacherId === 't1' ? 'Ms. Hannah Lim' : (teacherFor(cls.teacherId)?.name ?? 'Teacher')}
-        onSave={(plan) => {
-          addLessonPlan(plan)
-          toast({
-            title: 'Lesson plan added!',
-            description: `${plan.subject} is now on the ${cls.name} planner.`,
-          })
-          setModalOpen(false)
-        }}
       />
     </motion.div>
   )
@@ -224,11 +268,15 @@ export function LessonsPage() {
 function PlanDrawer({
   plan,
   onClose,
+  onEdit,
+  onDelete,
   classes,
   teachers,
 }: {
   plan: LessonPlan | null
   onClose: () => void
+  onEdit: (plan: LessonPlan) => void
+  onDelete: (plan: LessonPlan) => void
   classes: ReturnType<typeof useAppStore>['classes']
   teachers: ReturnType<typeof useAppStore>['teachers']
 }) {
@@ -268,7 +316,7 @@ function PlanDrawer({
       }
       title={plan.subject}
     >
-      <div className="space-y-6">
+      <div className="space-y-5">
         <div className="flex flex-wrap gap-1.5">
           {plan.classIds.map((id) => {
             const c = classes.find((x) => x.id === id)
@@ -276,102 +324,108 @@ function PlanDrawer({
           })}
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
-          <div className="rounded-2xl border border-line bg-surface-2/50 p-3.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-3">Teacher</p>
+        <div className="grid grid-cols-2 gap-2.5">
+          <div className="rounded-2xl border border-line bg-surface-2/50 p-3">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-ink-3">Teacher</p>
             {teacher && (
-              <div className="mt-2 flex items-center gap-2">
-                <Avatar name={teacher.name} tone={teacher.avatarTone} size="sm" />
+              <div className="mt-1.5 flex items-center gap-2">
+                <Avatar name={teacher.name} tone={teacher.avatarTone} size="xs" />
                 <p className="text-xs font-bold leading-tight text-ink">{teacher.name}</p>
               </div>
             )}
           </div>
-          <div className="rounded-2xl border border-line bg-surface-2/50 p-3.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-3">Children</p>
-            <p className="mt-1.5 font-display text-2xl font-semibold leading-none text-ink">
-              {plan.numberOfChildren}
+          <div className="rounded-2xl border border-line bg-surface-2/50 p-3">
+            <p className="text-[10px] font-extrabold uppercase tracking-wide text-ink-3">
+              Children · Age
             </p>
-          </div>
-          <div className="rounded-2xl border border-line bg-surface-2/50 p-3.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-3">Age group</p>
-            <p className="mt-1.5 font-display text-2xl font-semibold leading-none text-ink">
-              {plan.ageOfChildren} yrs
-            </p>
-          </div>
-          <div className="rounded-2xl border border-line bg-surface-2/50 p-3.5">
-            <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-3">Work results</p>
-            <p className="mt-1.5 text-xs font-bold leading-snug text-ink">
-              {plan.workResults && plan.workResults.length > 0
-                ? plan.workResults.join(', ')
-                : '—'}
+            <p className="mt-1 text-base font-extrabold leading-none text-ink">
+              {plan.numberOfChildren}{' '}
+              <span className="text-xs font-bold text-ink-3">· age {plan.ageOfChildren}</span>
             </p>
           </div>
         </div>
 
         {sections.map((section) => (
           <section key={section.title}>
-            <h3 className="mb-1.5 flex items-center gap-2 text-[13px] font-extrabold uppercase tracking-[0.08em] text-ink-3">
+            <h3 className="mb-1.5 flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-[0.08em] text-ink-3">
               <span className="size-1.5 rounded-full bg-accent" />
               {section.title}
             </h3>
-            <p className="rounded-2xl border border-line bg-surface-2/50 p-4 text-sm leading-relaxed text-ink">
+            <p className="rounded-2xl border border-line bg-surface-2/50 p-3.5 text-[13px] leading-relaxed text-ink">
               {section.body}
             </p>
           </section>
         ))}
+
+        <div className="flex gap-2.5 border-t border-line pt-4">
+          <Button variant="danger" onClick={() => onDelete(plan)}>
+            <Trash2 className="size-4" />
+            Delete
+          </Button>
+          <Button variant="secondary" className="flex-1" onClick={() => onEdit(plan)}>
+            <Pencil className="size-4" />
+            Edit plan
+          </Button>
+        </div>
       </div>
     </Drawer>
   )
 }
 
-function NewPlanModal({
+function PlanModal({
   open,
   onClose,
   onSave,
+  plan,
   cls,
   classSize,
-  teacherName,
 }: {
   open: boolean
   onClose: () => void
   onSave: (plan: Omit<LessonPlan, 'id'>) => void
+  plan: LessonPlan | null
   cls: ReturnType<typeof useAppStore>['classes'][number]
   classSize: number
-  teacherName: string
 }) {
   const [subject, setSubject] = useState('')
   const [date, setDate] = useState(toDateKey(new Date()))
   const [time, setTime] = useState('09:30')
-  const [note, setNote] = useState('')
+  const [activityIdea, setActivityIdea] = useState('')
+  const [materials, setMaterials] = useState('')
   const [error, setError] = useState('')
 
-  const reset = () => {
-    setSubject('')
-    setDate(toDateKey(new Date()))
-    setTime('09:30')
-    setNote('')
+  useEffect(() => {
+    if (!open) return
+    if (plan) {
+      setSubject(plan.subject)
+      setDate(plan.date)
+      setTime(plan.time.slice(0, 5))
+      setActivityIdea(plan.activityOfLesson ?? '')
+      setMaterials(plan.materials ?? '')
+    } else {
+      setSubject('')
+      setDate(toDateKey(new Date()))
+      setTime('09:30')
+      setActivityIdea('')
+      setMaterials('')
+    }
     setError('')
-  }
+  }, [open, plan])
 
   return (
     <Modal
       open={open}
-      onClose={() => {
-        onClose()
-        reset()
-      }}
-      eyebrow={<Badge tone="coral">{cls.name}</Badge>}
-      title="Plan a new lesson"
-      description="A few essentials now — you can add standards and materials later."
+      onClose={onClose}
+      eyebrow={<Badge tone="coral">{plan ? 'Editing plan' : cls.name}</Badge>}
+      title={plan ? 'Edit lesson plan' : 'Plan a new lesson'}
+      description={
+        plan
+          ? 'Update the essentials and save your changes.'
+          : 'A few essentials now — you can refine details later.'
+      }
       footer={
         <>
-          <Button
-            variant="secondary"
-            onClick={() => {
-              onClose()
-              reset()
-            }}
-          >
+          <Button variant="secondary" onClick={onClose}>
             Cancel
           </Button>
           <Button
@@ -380,22 +434,27 @@ function NewPlanModal({
                 setError('Give the lesson a subject first.')
                 return
               }
-              onSave({
+              const payload: Omit<LessonPlan, 'id'> = {
                 date,
                 time,
                 subject: subject.trim(),
-                classIds: [cls.id],
-                teacherId: cls.teacherId,
-                numberOfChildren: classSize,
-                ageOfChildren: cls.ageOfChildren,
-                activityOfLesson: note.trim() || undefined,
-                workResults: [],
-              })
-              reset()
+                classIds: plan ? plan.classIds : [cls.id],
+                teacherId: plan?.teacherId ?? cls.teacherId,
+                numberOfChildren: plan?.numberOfChildren ?? classSize,
+                ageOfChildren: plan?.ageOfChildren ?? cls.ageOfChildren,
+                contentStandard: plan?.contentStandard,
+                learningStandard: plan?.learningStandard,
+                learningOutcomes: plan?.learningOutcomes,
+                activityOfLesson: activityIdea.trim() || undefined,
+                materials: materials.trim() || undefined,
+                notes: plan?.notes,
+                workResults: plan?.workResults ?? [],
+              }
+              onSave(payload)
             }}
           >
-            <Plus className="size-4" strokeWidth={2.6} />
-            Add lesson plan
+            {plan ? <Pencil className="size-4" /> : <Plus className="size-4" strokeWidth={2.6} />}
+            {plan ? 'Save changes' : 'Add lesson plan'}
           </Button>
         </>
       }
@@ -412,7 +471,7 @@ function NewPlanModal({
           error={error || undefined}
           autoFocus
         />
-        <div className="grid grid-cols-1 gap-4">
+        <div className="grid grid-cols-2 gap-3">
           <TextInput
             label="Date"
             type="date"
@@ -429,12 +488,18 @@ function NewPlanModal({
         <TextInput
           label="Activity idea (optional)"
           placeholder="e.g. Leaf printing with paint and paper"
-          value={note}
-          onChange={(e) => setNote(e.target.value)}
+          value={activityIdea}
+          onChange={(e) => setActivityIdea(e.target.value)}
+        />
+        <TextInput
+          label="Materials to bring (optional)"
+          placeholder="e.g. Paint, paper, aprons"
+          value={materials}
+          onChange={(e) => setMaterials(e.target.value)}
         />
         <div className="rounded-2xl bg-surface-2 px-3.5 py-3 text-xs font-semibold text-ink-2">
           <span className="font-bold text-ink">{cls.name}</span> · {classSize} children · age{' '}
-          {cls.ageOfChildren} · {teacherName}
+          {cls.ageOfChildren}
         </div>
       </div>
     </Modal>

@@ -1,22 +1,30 @@
 import { motion } from 'motion/react'
-import { CalendarRange, Check, FilterX, Plus, SearchX } from 'lucide-react'
+import {
+  CalendarRange,
+  Check,
+  ImagePlus,
+  Pencil,
+  Plus,
+  SearchX,
+  Trash2,
+  X,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
-import { differenceInCalendarDays, isToday } from 'date-fns'
+import { differenceInCalendarDays, format, isToday } from 'date-fns'
 import { useSearchParams } from 'react-router-dom'
 import { ACTIVITY_META, ACTIVITY_ORDER } from '../data/meta'
 import type { ActivityType, DailyLog } from '../data/types'
 import { Button } from '../components/ui/Button'
-import { ClassChip } from '../components/ui/ClassChip'
 import { SelectInput, TextArea, TextInput } from '../components/ui/Field'
 import { Modal } from '../components/ui/Overlays'
 import {
-  AvatarStack,
+  Avatar,
   Badge,
   EmptyState,
   Panel,
   SegmentedControl,
 } from '../components/ui/primitives'
-import { describeLog, logDetailLines, logTitle } from '../lib/logs'
+import { describeLog, logTitle } from '../lib/logs'
 import { fadeUp, staggerContainer } from '../lib/motion'
 import {
   cn,
@@ -56,6 +64,7 @@ interface LogFormState {
   medicine: string
   category: 'learning' | 'activity' | 'other'
   note: string
+  media: string[]
 }
 
 const defaultForm = (teacherId = 't1'): LogFormState => ({
@@ -71,10 +80,37 @@ const defaultForm = (teacherId = 't1'): LogFormState => ({
   medicine: '',
   category: 'learning',
   note: '',
+  media: [],
 })
 
+function formFromLog(log: DailyLog, fallbackTeacherId: string): LogFormState {
+  const toTime = (iso?: string) => (iso ? format(new Date(iso), 'HH:mm') : '')
+  return {
+    activity: log.activity,
+    studentIds: log.studentIds,
+    teacherId: log.teacherId || fallbackTeacherId,
+    mealType: log.mealType ?? '',
+    sleepStart: toTime(log.sleepStart) || '13:00',
+    sleepEnd: toTime(log.sleepEnd) || '14:40',
+    temperature: log.temperature != null ? String(log.temperature) : '36.8',
+    healthy: log.healthy === false ? 'no' : 'yes',
+    symptoms: log.symptoms ?? '',
+    medicine: log.medicine ?? '',
+    category: log.category ?? 'learning',
+    note: log.note ?? '',
+    media: log.media ?? [],
+  }
+}
+
+function combineTime(time: string, baseISO?: string) {
+  const base = baseISO ? new Date(baseISO) : new Date()
+  const [h, m] = (time || '00:00').split(':').map(Number)
+  base.setHours(h || 0, m || 0, 0, 0)
+  return base.toISOString()
+}
+
 export function LogsPage() {
-  const { logs, students, classes, teachers, addLog } = useAppStore()
+  const { logs, students, classes, teachers, addLog, updateLog, deleteLog } = useAppStore()
   const { classId } = useTeacherClass()
   const { toast } = useToast()
   const [searchParams, setSearchParams] = useSearchParams()
@@ -90,12 +126,15 @@ export function LogsPage() {
   const [activityFilter, setActivityFilter] = useState<'all' | ActivityType>('all')
 
   const [logOpen, setLogOpen] = useState(false)
+  const [editingLog, setEditingLog] = useState<DailyLog | null>(null)
+  const [detailLog, setDetailLog] = useState<DailyLog | null>(null)
   const [form, setForm] = useState<LogFormState>(() => defaultForm(cls.teacherId))
   const [formError, setFormError] = useState('')
 
   useEffect(() => {
     if (searchParams.get('new') === '1') {
       setLogOpen(true)
+      setEditingLog(null)
       setForm(defaultForm(cls.teacherId))
       const next = new URLSearchParams(searchParams)
       next.delete('new')
@@ -129,9 +168,19 @@ export function LogsPage() {
   }, [filteredLogs])
 
   const teacherName = (id: string) => teachers.find((t) => t.id === id)?.name ?? 'Teacher'
+  const studentName = (id: string) => students.find((s) => s.id === id)?.fullName ?? 'Child'
 
   const openNewLog = () => {
+    setEditingLog(null)
     setForm(defaultForm(cls.teacherId))
+    setFormError('')
+    setLogOpen(true)
+  }
+
+  const openEditLog = (log: DailyLog) => {
+    setDetailLog(null)
+    setEditingLog(log)
+    setForm(formFromLog(log, cls.teacherId))
     setFormError('')
     setLogOpen(true)
   }
@@ -146,6 +195,24 @@ export function LogsPage() {
     if (formError) setFormError('')
   }
 
+  const handleFiles = (files: FileList | null) => {
+    if (!files) return
+    const room = 3 - form.media.length
+    Array.from(files)
+      .slice(0, Math.max(0, room))
+      .forEach((file) => {
+        const reader = new FileReader()
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            setForm((f) =>
+              f.media.length >= 3 ? f : { ...f, media: [...f.media, reader.result as string] },
+            )
+          }
+        }
+        reader.readAsDataURL(file)
+      })
+  }
+
   const submitLog = () => {
     if (form.studentIds.length === 0) {
       setFormError('Pick at least one child for this log.')
@@ -155,32 +222,55 @@ export function LogsPage() {
       activity: form.activity,
       studentIds: form.studentIds,
       teacherId: form.teacherId || cls.teacherId,
-      note: form.note.trim() || undefined,
+      note:
+        form.activity === 'activity'
+          ? form.note.trim() || (form.category === 'activity' ? 'Outdoor play' : 'Learning activity')
+          : form.note.trim() || undefined,
+      mealType: form.activity === 'meal' ? form.mealType.trim() || 'Meal' : undefined,
+      sleepStart:
+        form.activity === 'nap' ? combineTime(form.sleepStart, editingLog?.loggedAt) : undefined,
+      sleepEnd:
+        form.activity === 'nap' ? combineTime(form.sleepEnd, editingLog?.loggedAt) : undefined,
+      temperature: form.activity === 'temperature' ? Number(form.temperature) || 36.8 : undefined,
+      healthy: form.activity === 'health' ? form.healthy === 'yes' : undefined,
+      symptoms: form.activity === 'health' ? form.symptoms.trim() || undefined : undefined,
+      medicine: form.activity === 'health' ? form.medicine.trim() || undefined : undefined,
+      category: form.activity === 'activity' ? form.category : undefined,
+      media: form.media.length > 0 ? form.media : undefined,
     }
-    if (form.activity === 'meal') input.mealType = form.mealType.trim() || 'Meal'
-    if (form.activity === 'nap') {
-      input.sleepStart = combineToday(form.sleepStart)
-      input.sleepEnd = combineToday(form.sleepEnd)
+    if (editingLog) {
+      updateLog(editingLog.id, input)
+      toast({
+        title: 'Log updated!',
+        description: 'Families will see the updated moment right away.',
+      })
+    } else {
+      addLog(input)
+      toast({
+        title: `${logTitle({ id: '', loggedAt: '', teacherId: '', studentIds: [], activity: form.activity, category: form.category })} logged!`,
+        description: `${form.studentIds.length} ${pluralize(form.studentIds.length, 'child', 'children')} added — families can see it now.`,
+      })
     }
-    if (form.activity === 'temperature') input.temperature = Number(form.temperature) || 36.8
-    if (form.activity === 'health') {
-      input.healthy = form.healthy === 'yes'
-      input.symptoms = form.symptoms.trim() || undefined
-      input.medicine = form.medicine.trim() || undefined
-    }
-    if (form.activity === 'activity') {
-      input.category = form.category
-      input.note = form.note.trim() || (form.category === 'activity' ? 'Outdoor play' : 'Learning activity')
-    }
-    addLog(input)
-    toast({
-      title: `${logTitle({ id: '', loggedAt: '', teacherId: '', studentIds: [], activity: form.activity, category: form.category })} logged!`,
-      description: `${form.studentIds.length} ${pluralize(form.studentIds.length, 'child', 'children')} added — families can see it now.`,
-    })
     setLogOpen(false)
+    setEditingLog(null)
   }
 
-  const activeFilterCount = (activityFilter !== 'all' ? 1 : 0) + (range !== '7d' ? 1 : 0)
+  const handleDelete = (log: DailyLog) => {
+    deleteLog(log.id)
+    setDetailLog(null)
+    toast({
+      title: 'Log removed',
+      description: 'The moment was deleted from the journal.',
+      tone: 'info',
+    })
+  }
+
+  const detailMeta = detailLog ? ACTIVITY_META[detailLog.activity] : null
+  const DetailIcon = detailMeta?.icon
+  const detailNotes =
+    detailLog && detailLog.activity === 'health' && detailLog.medicine
+      ? [`Medicine: ${detailLog.medicine}`]
+      : []
 
   return (
     <motion.div
@@ -189,96 +279,74 @@ export function LogsPage() {
       animate="show"
       className="space-y-4"
     >
-      {/* Filters + action */}
+      {/* Compact toolbar */}
       <motion.div variants={fadeUp}>
-        <Panel className="p-4">
-          <div className="flex flex-col gap-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="font-display text-xl font-semibold tracking-[-0.01em] text-ink">
-                  {cls.name} journal
-                </h2>
-                <ClassChip classRoom={cls} />
-              </div>
-              <Button onClick={openNewLog} className="w-full">
-                <Plus className="size-4.5" strokeWidth={2.6} />
-                New log
-              </Button>
+        <Panel className="space-y-3 p-3.5">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="truncate font-display text-[1.15rem] font-semibold tracking-[-0.01em] text-ink">
+                {cls.name} journal
+              </h2>
             </div>
+            <Button size="sm" onClick={openNewLog}>
+              <Plus className="size-4" strokeWidth={2.6} />
+              New log
+            </Button>
+          </div>
 
-            <div className="flex flex-col gap-3">
-              <div className="flex flex-wrap items-center gap-1.5 no-scrollbar">
+          {/* Single-line scrollable activity chips */}
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-0.5 no-scrollbar">
+            <button
+              type="button"
+              onClick={() => setActivityFilter('all')}
+              className={cn(
+                'inline-flex shrink-0 cursor-pointer items-center rounded-full border px-3 py-1.5 text-xs font-bold transition',
+                activityFilter === 'all'
+                  ? 'border-brand bg-brand text-on-brand'
+                  : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink',
+              )}
+            >
+              All
+            </button>
+            {ACTIVITY_ORDER.map((a) => {
+              const meta = ACTIVITY_META[a]
+              const Icon = meta.icon
+              const active = activityFilter === a
+              return (
                 <button
+                  key={a}
                   type="button"
-                  onClick={() => setActivityFilter('all')}
+                  onClick={() => setActivityFilter(active ? 'all' : a)}
                   className={cn(
-                    'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition',
-                    activityFilter === 'all'
+                    'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition',
+                    active
                       ? 'border-brand bg-brand text-on-brand'
                       : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink',
                   )}
                 >
-                  All activities
+                  <Icon className="size-3.5" strokeWidth={2.4} />
+                  {QUICK_LABELS[a]}
                 </button>
-                {ACTIVITY_ORDER.map((a) => {
-                  const meta = ACTIVITY_META[a]
-                  const Icon = meta.icon
-                  const active = activityFilter === a
-                  return (
-                    <button
-                      key={a}
-                      type="button"
-                      onClick={() => setActivityFilter(active ? 'all' : a)}
-                      className={cn(
-                        'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-bold transition',
-                        active
-                          ? 'border-brand bg-brand text-on-brand'
-                          : 'border-line bg-surface text-ink-2 hover:border-line-strong hover:text-ink',
-                      )}
-                    >
-                      <Icon className="size-3.5" strokeWidth={2.4} />
-                      {QUICK_LABELS[a]}
-                    </button>
-                  )
-                })}
-              </div>
-              <SegmentedControl<RangeFilter>
-                layoutId="logs-range"
-                value={range}
-                onChange={setRange}
-                size="sm"
-                options={[
-                  { value: 'today', label: 'Today' },
-                  { value: '7d', label: '7 days' },
-                  { value: 'all', label: 'All' },
-                ]}
-              />
-            </div>
+              )
+            })}
+          </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line pt-3">
-              <p className="flex items-center gap-2 text-xs font-bold text-ink-2">
-                <CalendarRange className="size-4 text-brand" />
-                Showing {filteredLogs.length} {pluralize(filteredLogs.length, 'log')}
-                {activeFilterCount > 0 && (
-                  <span className="rounded-full bg-brand-soft px-2 py-0.5 text-[10.5px] font-extrabold text-brand-ink">
-                    {activeFilterCount} active {pluralize(activeFilterCount, 'filter')}
-                  </span>
-                )}
-              </p>
-              {activeFilterCount > 0 && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setActivityFilter('all')
-                    setRange('7d')
-                  }}
-                >
-                  <FilterX className="size-4" />
-                  Reset
-                </Button>
-              )}
-            </div>
+          <div className="flex items-center justify-between gap-2 border-t border-line pt-3">
+            <p className="flex items-center gap-1.5 text-[11.5px] font-bold text-ink-3">
+              <CalendarRange className="size-3.5 text-brand" />
+              {filteredLogs.length} {pluralize(filteredLogs.length, 'log')}
+            </p>
+            <SegmentedControl<RangeFilter>
+              layoutId="logs-range"
+              value={range}
+              onChange={setRange}
+              size="sm"
+              options={[
+                { value: 'today', label: 'Today' },
+                { value: '7d', label: '7 days' },
+                { value: 'all', label: 'All' },
+              ]}
+            />
           </div>
         </Panel>
       </motion.div>
@@ -301,14 +369,14 @@ export function LogsPage() {
           const date = parseDateKey(dateKey)
           return (
             <motion.div key={dateKey} variants={fadeUp}>
-              <div className="mb-2.5 flex items-center justify-between gap-3 px-1">
-                <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
+              <div className="mb-2 flex items-center justify-between gap-3 px-1">
+                <h2 className="font-display text-[1.05rem] font-semibold tracking-[-0.01em] text-ink">
                   {formatDayLabel(date)}
-                  <span className="ml-2 text-xs font-bold text-ink-3">
+                  <span className="ml-2 text-[11px] font-bold text-ink-3">
                     {dayLogs.length} {pluralize(dayLogs.length, 'log')}
                   </span>
                 </h2>
-                <span className="text-xs font-bold text-ink-3">{formatShortDate(date)}</span>
+                <span className="text-[11px] font-bold text-ink-3">{formatShortDate(date)}</span>
               </div>
               <Panel className="divide-y divide-line/70 overflow-hidden">
                 {dayLogs.map((log, idx) => {
@@ -319,61 +387,56 @@ export function LogsPage() {
                     .map((id) => students.find((s) => s.id === id))
                     .filter(Boolean)
                     .map((s) => ({ name: s!.fullName, tone: s!.avatarTone }))
-                  const details = logDetailLines(log)
                   return (
-                    <motion.div
+                    <motion.button
                       key={log.id}
+                      type="button"
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: Math.min(idx * 0.03, 0.22), duration: 0.28 }}
-                      className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-surface-2/50"
+                      transition={{ delay: Math.min(idx * 0.03, 0.2), duration: 0.28 }}
+                      onClick={() => setDetailLog(log)}
+                      className="flex w-full cursor-pointer flex-col gap-2 px-4 py-3 text-left transition-colors hover:bg-surface-2/50 active:bg-surface-2/70"
                     >
                       <div className="flex items-center gap-2.5">
-                        <span className="text-sm font-extrabold text-ink">
+                        <span className="text-xs font-extrabold text-ink">
                           {formatTime(new Date(log.loggedAt))}
                         </span>
                         <span
                           className={cn(
-                            'flex size-10 shrink-0 items-center justify-center rounded-2xl',
+                            'flex size-9 items-center justify-center rounded-2xl',
                             meta.bubble,
                           )}
                         >
-                          <Icon className="size-[18px]" strokeWidth={2.2} />
+                          <Icon className="size-4" strokeWidth={2.2} />
                         </span>
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <p className="text-sm font-bold text-ink">{logTitle(log)}</p>
-                          <span className="text-ink-3">·</span>
-                          <p className="text-sm font-semibold text-ink-2">{describeLog(log)}</p>
-                        </div>
-                        {details.length > 1 && (
-                          <div className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-xs text-ink-2">
-                            {details.slice(1).map((d) => (
-                              <span key={d.label}>
-                                <span className="font-bold text-ink-3">{d.label}:</span> {d.value}
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-                          <div className="flex min-w-0 items-center gap-2">
-                            <AvatarStack people={kids} max={4} size="xs" />
-                            <span className="truncate text-xs font-bold text-ink-2">
-                              {kids.length <= 3
-                                ? kids.map((k) => k.name).join(', ')
-                                : `${kids
-                                    .slice(0, 2)
-                                    .map((k) => k.name)
-                                    .join(', ')} +${kids.length - 2}`}
-                            </span>
-                          </div>
-                          <span className="text-xs font-semibold text-ink-3">
-                            {teacherName(log.teacherId)}
-                          </span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate text-[13px] font-bold text-ink">
+                            {logTitle(log)}
+                            <span className="font-semibold text-ink-2"> · {describeLog(log)}</span>
+                          </p>
+                          <p className="mt-0.5 truncate text-[11px] font-semibold text-ink-3">
+                            {kids.length <= 2
+                              ? kids.map((k) => k.name).join(', ')
+                              : `${kids
+                                  .slice(0, 2)
+                                  .map((k) => k.name)
+                                  .join(', ')} +${kids.length - 2}`}
+                          </p>
                         </div>
                       </div>
-                    </motion.div>
+                      {log.media && log.media.length > 0 && (
+                        <div className="flex gap-2 pl-[72px]">
+                          {log.media.slice(0, 3).map((src, i) => (
+                            <img
+                              key={i}
+                              src={src}
+                              alt={`Photo attached to ${logTitle(log)}`}
+                              className="h-14 w-18 rounded-xl border border-line object-cover"
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </motion.button>
                   )
                 })}
               </Panel>
@@ -382,22 +445,146 @@ export function LogsPage() {
         })
       )}
 
-      {/* New log modal */}
+      {/* Log detail sheet */}
+      <Modal
+        open={!!detailLog}
+        onClose={() => setDetailLog(null)}
+        eyebrow={
+          detailLog ? (
+            <>
+              <Badge tone="sky">{formatShortDate(new Date(detailLog.loggedAt))}</Badge>
+              <Badge tone="neutral">{formatTime(new Date(detailLog.loggedAt))}</Badge>
+            </>
+          ) : undefined
+        }
+        title={detailLog ? logTitle(detailLog) : ''}
+        description={detailLog ? describeLog(detailLog) : undefined}
+        footer={
+          detailLog ? (
+            <>
+              <Button variant="danger" size="sm" onClick={() => handleDelete(detailLog)}>
+                <Trash2 className="size-4" />
+                Delete
+              </Button>
+              <Button variant="secondary" size="sm" onClick={() => setDetailLog(null)}>
+                Close
+              </Button>
+              <Button size="sm" onClick={() => openEditLog(detailLog)}>
+                <Pencil className="size-3.5" />
+                Edit log
+              </Button>
+            </>
+          ) : undefined
+        }
+      >
+        {detailLog && DetailIcon && (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3">
+              <span
+                className={cn(
+                  'flex size-11 shrink-0 items-center justify-center rounded-2xl',
+                  detailMeta!.bubble,
+                )}
+              >
+                <DetailIcon className="size-5" strokeWidth={2.2} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-bold text-ink">
+                  {studentName(detailLog.studentIds[0])}
+                  {detailLog.studentIds.length > 1
+                    ? ` +${detailLog.studentIds.length - 1} more`
+                    : ''}
+                </p>
+                <p className="text-[11px] font-semibold text-ink-3">
+                  Shared by {teacherName(detailLog.teacherId)}
+                </p>
+              </div>
+            </div>
+
+            {detailLog.media && detailLog.media.length > 0 && (
+              <div className="grid grid-cols-2 gap-2">
+                {detailLog.media.map((src, i) => (
+                  <img
+                    key={i}
+                    src={src}
+                    alt="Attached photo"
+                    className="h-32 w-full rounded-2xl border border-line object-cover"
+                  />
+                ))}
+              </div>
+            )}
+
+            {detailNotes.map((n) => (
+              <p key={n} className="rounded-2xl bg-surface-2/60 p-3.5 text-xs leading-relaxed text-ink-2">
+                {n}
+              </p>
+            ))}
+            {detailLog.note &&
+              detailLog.activity !== 'activity' &&
+              detailLog.activity !== 'health' && (
+                <p className="rounded-2xl bg-surface-2/60 p-3.5 text-xs leading-relaxed text-ink-2">
+                  {detailLog.note}
+                </p>
+              )}
+
+            <div className="rounded-2xl border border-line bg-surface-2/40 p-3.5">
+              <p className="text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-ink-3">
+                Children ({detailLog.studentIds.length})
+              </p>
+              <div className="mt-2 flex flex-wrap gap-1.5">
+                {detailLog.studentIds.map((id) => {
+                  const s = students.find((x) => x.id === id)
+                  if (!s) return null
+                  return (
+                    <span
+                      key={id}
+                      className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2 py-1 text-[11.5px] font-bold text-ink shadow-sm"
+                    >
+                      <Avatar name={s.fullName} tone={s.avatarTone} size="xs" />
+                      {s.fullName}
+                    </span>
+                  )
+                })}
+              </div>
+            </div>
+          </div>
+        )}
+      </Modal>
+
+      {/* New / edit log sheet */}
       <Modal
         open={logOpen}
-        onClose={() => setLogOpen(false)}
-        eyebrow={<Badge tone="sky">{cls.name}</Badge>}
-        title="Log a classroom moment"
-        description="Pick what happened, choose the children, add a little detail — families see it instantly."
-        width="max-w-2xl"
+        onClose={() => {
+          setLogOpen(false)
+          setEditingLog(null)
+        }}
+        eyebrow={
+          editingLog ? (
+            <Badge tone="sun">Editing log</Badge>
+          ) : (
+            <Badge tone="sky">{cls.name}</Badge>
+          )
+        }
+        title={editingLog ? 'Update this moment' : 'Log a classroom moment'}
+        description={
+          editingLog
+            ? 'Tweak the details and save — families see the update right away.'
+            : 'Pick what happened, choose the children, add photos if you like.'
+        }
         footer={
           <>
-            <Button variant="secondary" onClick={() => setLogOpen(false)}>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setLogOpen(false)
+                setEditingLog(null)
+              }}
+            >
               Cancel
             </Button>
             <Button onClick={submitLog}>
               <Check className="size-4" strokeWidth={2.6} />
-              Save log
+              {editingLog ? 'Save changes' : 'Save log'}
             </Button>
           </>
         }
@@ -417,7 +604,7 @@ export function LogsPage() {
                     onClick={() => setForm({ ...form, activity: a })}
                     aria-pressed={active}
                     className={cn(
-                      'flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 px-1 py-3 text-[11px] font-extrabold transition-all duration-200 active:scale-95',
+                      'flex cursor-pointer flex-col items-center gap-1.5 rounded-2xl border-2 px-1 py-2.5 text-[11px] font-extrabold transition-all duration-200 active:scale-95',
                       active
                         ? 'border-brand bg-brand-soft text-brand-ink shadow-sm'
                         : 'border-line bg-surface-2/50 text-ink-2 hover:border-line-strong hover:text-ink',
@@ -425,7 +612,7 @@ export function LogsPage() {
                   >
                     <span
                       className={cn(
-                        'flex size-9 items-center justify-center rounded-xl',
+                        'flex size-8 items-center justify-center rounded-xl',
                         meta.bubble,
                       )}
                     >
@@ -543,25 +730,23 @@ export function LogsPage() {
                 <option value="yes">Yes — feeling well</option>
                 <option value="no">No — showing symptoms</option>
               </SelectInput>
-              <div className="grid grid-cols-1 gap-4">
-                <TextInput
-                  label="Symptoms (if any)"
-                  placeholder="e.g. Mild runny nose"
-                  value={form.symptoms}
-                  onChange={(e) => setForm({ ...form, symptoms: e.target.value })}
-                />
-                <TextInput
-                  label="Medicine given (if any)"
-                  placeholder="e.g. None — parents notified"
-                  value={form.medicine}
-                  onChange={(e) => setForm({ ...form, medicine: e.target.value })}
-                />
-              </div>
+              <TextInput
+                label="Symptoms (if any)"
+                placeholder="e.g. Mild runny nose"
+                value={form.symptoms}
+                onChange={(e) => setForm({ ...form, symptoms: e.target.value })}
+              />
+              <TextInput
+                label="Medicine given (if any)"
+                placeholder="e.g. None — parents notified"
+                value={form.medicine}
+                onChange={(e) => setForm({ ...form, medicine: e.target.value })}
+              />
             </div>
           )}
 
           {form.activity === 'activity' && (
-            <div className="grid grid-cols-1 gap-4">
+            <div className="space-y-4">
               <SelectInput
                 label="Activity category"
                 value={form.category}
@@ -590,15 +775,53 @@ export function LogsPage() {
               onChange={(e) => setForm({ ...form, note: e.target.value })}
             />
           )}
+
+          {/* Photos */}
+          <div>
+            <div className="mb-1.5 flex items-center justify-between gap-2">
+              <p className="text-[13px] font-bold text-ink">Photos (optional)</p>
+              <span className="text-[11px] font-semibold text-ink-3">{form.media.length}/3</span>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {form.media.map((src, i) => (
+                <div key={i} className="relative">
+                  <img
+                    src={src}
+                    alt={`Attached photo ${i + 1}`}
+                    className="h-16 w-20 rounded-xl border border-line object-cover"
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove photo"
+                    onClick={() =>
+                      setForm((f) => ({ ...f, media: f.media.filter((_, idx) => idx !== i) }))
+                    }
+                    className="absolute -right-1.5 -top-1.5 flex size-5 cursor-pointer items-center justify-center rounded-full bg-ink text-surface shadow-sm"
+                  >
+                    <X className="size-3" strokeWidth={3} />
+                  </button>
+                </div>
+              ))}
+              {form.media.length < 3 && (
+                <label className="flex h-16 w-20 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-dashed border-line-strong bg-surface-2/50 text-ink-3 transition hover:border-brand hover:text-brand-ink">
+                  <ImagePlus className="size-4.5" />
+                  <span className="text-[10px] font-bold">Add photo</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      handleFiles(e.target.files)
+                      e.target.value = ''
+                    }}
+                  />
+                </label>
+              )}
+            </div>
+          </div>
         </div>
       </Modal>
     </motion.div>
   )
-}
-
-function combineToday(time: string) {
-  const [h, m] = (time || '00:00').split(':').map(Number)
-  const d = new Date()
-  d.setHours(h || 0, m || 0, 0, 0)
-  return d.toISOString()
 }

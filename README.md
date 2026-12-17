@@ -18,17 +18,21 @@ built around the daily rhythms of a teacher.
   (attendance, logs today, health checks, lessons ahead), one-tap quick actions, today's
   lesson plan, today's log timeline, class roster preview & care reminders (health checks,
   allergy notes).
-- **Attendance** — class picker, present/absent toggles, "Mark all present", animated
-  summary ring, absent-today chips, save flow with toast.
-- **Daily Logs** — activity filter chips, Today/7 days/All ranges, grouped timeline, and a
-  touch-friendly **New log** sheet with an activity icon picker (meal, nap, diaper, bath,
-  temperature, health, learning) and dynamic fields.
-- **My Class** — colour-coded class header, allergy reminders, roster grid, and a child
-  detail drawer (attendance, address, pick-up plates, guardians, recent moments).
-- **Lesson Plans** — upcoming/past/all views for the selected class, detail drawer, and a
-  quick create-plan flow.
+- **Attendance** — class picker, **past or today's dates**, present/absent toggles,
+  "All present", animated summary ring, absent-today chips, save flow with toast.
+- **Daily Logs** — compact scrollable activity chips, Today/7 days/All ranges, grouped
+  timeline, **tap any log for detail / edit / delete**, **photo attachments** (upload up to
+  3 in the form or view seeded photos), and a touch-friendly **New log** bottom sheet with
+  an activity icon picker and dynamic fields.
+- **My Class** — slim class header, one-line allergy note, clean roster list, and a child
+  detail sheet (attendance, address, pick-up plates, guardians, recent moments).
+- **Lesson Plans** — upcoming/past/all views, detail sheet with **edit & delete**, and a
+  create/edit sheet with optional activity idea and materials.
 - **Notices** — class & per-child notices scoped to the teacher's class, draft → send
-  notification flow, compose modal.
+  notification flow, compose bottom sheet.
+- **Calmer layout** — Today leads with greeting, one-row quick actions, a compact 3-stat
+  strip, next lesson and timeline; secondary details (care notes, class roster) only show
+  when useful or live on their own tab.
 - **Profile** — teacher card, stats, light/dark appearance picker, notification toggles,
   demo reset.
 - **Language:** shared classroom state across pages (switch class once — attendance, logs,
