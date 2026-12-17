@@ -1,0 +1,70 @@
+# Little Sprouts — Teacher Studio Demo
+
+A warm, modern classroom companion for kindergarten teachers — part of the generic
+"Little Sprouts Kindergarten" demo suite. Mobile-first (bottom tab bar on phones, floating
+sidebar on desktop), full of smooth motion, and built around the daily rhythms of a teacher.
+
+![Today preview](docs/screenshots/today.png)
+
+## What's inside
+
+- **Today** — greeting hero with mascot, class switcher (4 demo classes), live mini-stats
+  (attendance, logs today, health checks, lessons ahead), one-tap quick actions, today's
+  lesson plan, today's log timeline, class roster preview & care reminders (health checks,
+  allergy notes).
+- **Attendance** — class picker, present/absent toggles, "Mark all present", animated
+  summary ring, absent-today chips, save flow with toast.
+- **Daily Logs** — activity filter chips, Today/7 days/All ranges, grouped timeline, and a
+  touch-friendly **New log** sheet with an activity icon picker (meal, nap, diaper, bath,
+  temperature, health, learning) and dynamic fields.
+- **My Class** — colour-coded class header, allergy reminders, roster grid, and a child
+  detail drawer (attendance, address, pick-up plates, guardians, recent moments).
+- **Lesson Plans** — upcoming/past/all views for the selected class, detail drawer, and a
+  quick create-plan flow.
+- **Notices** — class & per-child notices scoped to the teacher's class, draft → send
+  notification flow, compose modal.
+- **Profile** — teacher card, stats, light/dark appearance picker, notification toggles,
+  demo reset.
+- **Language:** shared classroom state across pages (switch class once — attendance, logs,
+  class, lessons and notices follow), light × dark themes, `prefers-reduced-motion` support.
+
+## Tech Stack
+
+Vite 8 · React 19 · TypeScript 7 · Tailwind CSS v4 · Motion · React Router 7 · Lucide ·
+Fraunces & Manrope variable fonts. No backend — all demo data is generated in memory and
+resets on reload.
+
+## Getting Started
+
+Requires Node 22+ (`nodejs 22.23.5` pinned in `.tool-versions`).
+
+```bash
+npm install
+npm run dev        # http://localhost:5174
+npm run build      # type-check + production build to dist/
+npm run preview    # serve dist/ at http://localhost:4174
+```
+
+## Demo flows to try
+
+1. Switch class to **Bluebird** on Today — then visit Attendance or Logs to see the class follow.
+2. **New log → Learning → Select all → Save** — the entry appears at the top of Today.
+3. **Attendance → Mark all present → toggle one Absent → Save attendance**.
+4. **Notices → Send notification** on the Library Day draft.
+5. Open a child from **My Class** to view guardians and recent moments.
+
+## Structure
+
+```
+src/
+  components/layout/   AppShell, Sidebar, Topbar, BottomNav, nav
+  components/ui/       Button, Field, Overlays, primitives, ClassChip
+  components/decor/    Sprout logo & mascot, doodles
+  data/                types, activity metadata, seed data
+  lib/                 utils, tones, motion presets, log helpers
+  pages/               Today, Attendance, Logs, Class, Lessons, Notices, Profile
+  store/               AppStore, ClassContext, ThemeContext, ToastContext
+```
+
+Design tokens & rationale live in [`DESIGN.md`](DESIGN.md). All names, contacts and records
+are fictional.
