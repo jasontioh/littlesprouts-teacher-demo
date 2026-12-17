@@ -82,7 +82,7 @@ export function LessonsPage() {
   const teacherFor = (id: string) => teachers.find((t) => t.id === id)
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4 sm:space-y-5">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4">
       <motion.div variants={fadeUp}>
         <Panel className="p-4">
           <div className="flex flex-col gap-3.5">
@@ -93,7 +93,7 @@ export function LessonsPage() {
                 </h2>
                 <ClassChip classRoom={cls} />
               </div>
-              <Button onClick={() => setModalOpen(true)} className="w-full sm:w-auto">
+              <Button onClick={() => setModalOpen(true)} className="w-full">
                 <Plus className="size-4.5" strokeWidth={2.6} />
                 New plan
               </Button>
@@ -162,14 +162,11 @@ export function LessonsPage() {
                       transition={{ delay: Math.min(idx * 0.04, 0.2), duration: 0.3 }}
                       whileHover={{ y: -2 }}
                       onClick={() => openPlan(plan.id)}
-                      className="group flex w-full cursor-pointer items-center gap-3.5 rounded-3xl border border-line bg-surface p-4 text-left shadow-card transition-colors hover:border-line-strong sm:gap-4 sm:p-5"
+                      className="group flex w-full cursor-pointer items-center gap-3.5 rounded-3xl border border-line bg-surface p-4 text-left shadow-card transition-colors hover:border-line-strong"
                     >
-                      <span className="hidden size-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-ink sm:flex">
-                        <BookOpenCheck className="size-5" strokeWidth={2.2} />
-                      </span>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="font-display text-[1.05rem] font-semibold leading-tight tracking-[-0.01em] text-ink sm:text-lg">
+                          <h3 className="font-display text-[1.05rem] font-semibold leading-tight tracking-[-0.01em] text-ink">
                             {plan.subject}
                           </h3>
                           {plan.date < todayKey && <Badge tone="neutral">Completed</Badge>}
@@ -279,7 +276,7 @@ function PlanDrawer({
           })}
         </div>
 
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3">
           <div className="rounded-2xl border border-line bg-surface-2/50 p-3.5">
             <p className="text-[11px] font-extrabold uppercase tracking-wide text-ink-3">Teacher</p>
             {teacher && (
@@ -415,7 +412,7 @@ function NewPlanModal({
           error={error || undefined}
           autoFocus
         />
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4">
           <TextInput
             label="Date"
             type="date"

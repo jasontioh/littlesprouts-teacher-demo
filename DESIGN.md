@@ -7,8 +7,10 @@ fast, touch-friendly classroom tool.
 ## Personality
 
 - **Voice:** encouraging, practical, sunny. "Good afternoon, Ms. Hannah!", "One tap, done."
-- **Surface:** Teacher Studio — mobile-first operational app with a floating forest sidebar
-  on desktop and a pill bottom tab bar on phones.
+- **Surface:** Teacher Studio — a mobile app experience. On phones it runs full-screen; on
+desktop/tablet it is framed inside a phone shell (dynamic island, status bar, forest bezel)
+next to a branded showcase panel. No desktop sidebar: navigation is always the bottom tab bar
+with an app-bar header.
 - **Mascot:** Sprout in the Today hero; hand-drawn sun/cloud/sparkle doodles.
 
 ## Tokens (identical to the admin demo)
@@ -30,6 +32,10 @@ fast, touch-friendly classroom tool.
 - **Mini-stat cards:** compact 2×2 grid on mobile, 4-up on desktop with animated numbers.
 - **Timeline:** time column + coloured activity icon + detail + student avatar stack.
 - **Notices:** class-scoped drafts, one-tap "Send notification" with toast feedback.
+- **Phone shell:** `AppShell` renders the phone frame + showcase panel; `Modal` is a bottom
+  sheet with a grab handle; `Drawer` is a full-screen slide-over; overlays and toasts portal
+  into `#app-layer` so they never leave the phone. All page layouts are single-column
+  phone-native (no viewport breakpoints inside the app).
 
 ## Motion signature
 

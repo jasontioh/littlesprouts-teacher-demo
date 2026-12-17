@@ -89,14 +89,14 @@ export function ProfilePage() {
   })
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="mx-auto max-w-3xl space-y-5">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-5">
       {/* Profile hero */}
       <motion.section
         variants={fadeUp}
-        className="relative overflow-hidden rounded-[30px] border border-line bg-[linear-gradient(120deg,var(--color-sun-soft),var(--color-surface)_55%,var(--color-brand-soft))] p-5 shadow-card sm:p-7"
+        className="relative overflow-hidden rounded-[30px] border border-line bg-[linear-gradient(120deg,var(--color-sun-soft),var(--color-surface)_55%,var(--color-brand-soft))] p-5 shadow-card"
       >
         <div className="paper-dots pointer-events-none absolute inset-0 opacity-40" />
-        <div className="relative flex flex-col gap-4 sm:flex-row sm:items-center">
+        <div className="relative flex flex-col gap-4">
           <Avatar
             name={teacher.name}
             tone={teacher.avatarTone}
@@ -119,7 +119,7 @@ export function ProfilePage() {
             </div>
           </div>
         </div>
-        <div className="relative mt-5 flex flex-col gap-2 border-t border-line/80 pt-4 text-sm font-semibold text-ink-2 sm:flex-row sm:flex-wrap sm:gap-x-6">
+        <div className="relative mt-5 flex flex-col gap-2 border-t border-line/80 pt-4 text-sm font-semibold text-ink-2">
           <span className="inline-flex items-center gap-2">
             <Mail className="size-4 text-ink-3" /> {teacher.email}
           </span>
@@ -261,7 +261,7 @@ export function ProfilePage() {
 
       {/* Demo controls */}
       <motion.div variants={fadeUp}>
-        <Panel className="flex flex-col gap-3 p-5 sm:flex-row sm:items-center sm:justify-between">
+        <Panel className="flex flex-col gap-3 p-5">
           <div>
             <h2 className="font-display text-lg font-semibold text-ink">Demo controls</h2>
             <p className="mt-0.5 text-sm text-ink-2">

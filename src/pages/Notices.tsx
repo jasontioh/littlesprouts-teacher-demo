@@ -113,7 +113,7 @@ export function NoticesPage() {
   }
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4 sm:space-y-5">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4">
       <motion.div variants={fadeUp}>
         <Panel className="p-4">
           <div className="flex flex-col gap-3.5">
@@ -124,7 +124,7 @@ export function NoticesPage() {
                 </h2>
                 <ClassChip classRoom={cls} />
               </div>
-              <Button onClick={openCompose} className="w-full sm:w-auto">
+              <Button onClick={openCompose} className="w-full">
                 <Plus className="size-4.5" strokeWidth={2.6} />
                 New notice
               </Button>
@@ -163,7 +163,7 @@ export function NoticesPage() {
           />
         </motion.div>
       ) : (
-        <motion.div variants={fadeUp} className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <motion.div variants={fadeUp} className="grid grid-cols-1 gap-4">
           {visible.map((ann) => {
             const student = ann.studentId
               ? students.find((s) => s.id === ann.studentId)
@@ -243,7 +243,7 @@ export function NoticesPage() {
         }
       >
         <div className="space-y-4">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4">
             <SelectInput
               label="Notice type"
               value={form.kind}

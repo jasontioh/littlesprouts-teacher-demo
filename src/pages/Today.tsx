@@ -14,11 +14,9 @@ import { isToday } from 'date-fns'
 import { useNavigate } from 'react-router-dom'
 import type { LucideIcon } from 'lucide-react'
 import {
-  CloudDoodle,
   SparkleDoodle,
   SunDoodle,
 } from '../components/decor/Doodles'
-import { SproutBuddy } from '../components/decor/Logo'
 import { ClassChip } from '../components/ui/ClassChip'
 import {
   AnimatedNumber,
@@ -67,7 +65,7 @@ function MiniStat({
       variants={fadeUp}
       whileHover={{ y: -3 }}
       transition={{ type: 'spring', stiffness: 300, damping: 24 }}
-      className="rounded-3xl border border-line bg-surface p-4 shadow-card sm:p-5"
+      className="rounded-3xl border border-line bg-surface p-4 shadow-card"
     >
       <div className="flex items-start justify-between gap-2">
         <p className="pt-0.5 text-[12.5px] font-bold text-ink-2">{label}</p>
@@ -116,7 +114,7 @@ export function TodayPage() {
 
   const classOptions = classes.map((c) => ({
     value: c.id,
-    label: `${c.emoji} ${c.name.replace(' Class', '')}`,
+    label: `${c.emoji} ${c.name === 'Little Explorers' ? 'Explorers' : c.name.replace(' Class', '')}`,
   }))
 
   const quickActions: Array<{
@@ -166,20 +164,19 @@ export function TodayPage() {
       {/* Greeting hero */}
       <motion.section
         variants={fadeUp}
-        className="relative overflow-hidden rounded-[30px] border border-line bg-[linear-gradient(115deg,var(--color-sun-soft)_0%,var(--color-surface)_48%,var(--color-brand-soft)_100%)] p-5 shadow-card sm:p-8"
+        className="relative overflow-hidden rounded-[30px] border border-line bg-[linear-gradient(115deg,var(--color-sun-soft)_0%,var(--color-surface)_48%,var(--color-brand-soft)_100%)] p-5 shadow-card"
       >
         <div className="paper-dots pointer-events-none absolute inset-0 opacity-40" />
-        <SunDoodle className="pointer-events-none absolute right-[32%] top-5 hidden size-14 text-sun/80 animate-spin-slow lg:block" />
-        <CloudDoodle className="pointer-events-none absolute left-[50%] top-7 hidden w-16 text-surface/90 animate-float lg:block" />
-        <SparkleDoodle className="pointer-events-none absolute bottom-5 left-[46%] hidden size-4 rotate-12 text-accent/70 animate-breathe lg:block" />
+        <SunDoodle className="pointer-events-none absolute right-5 top-5 size-11 text-sun/80 animate-spin-slow" />
+        <SparkleDoodle className="pointer-events-none absolute bottom-4 right-7 size-3.5 rotate-12 text-accent/70 animate-breathe" />
 
         <div className="relative flex items-center justify-between gap-4">
           <div className="min-w-0 max-w-lg">
-            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 py-1.5 text-xs font-bold text-ink-2 shadow-sm backdrop-blur">
+            <span className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/85 px-3 py-1.5 text-[11.5px] font-bold text-ink-2 shadow-sm backdrop-blur">
               <CalendarDays className="size-3.5 text-brand" />
               {formatLongDate(now)}
             </span>
-            <h1 className="mt-3 font-display text-[1.9rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink sm:text-[2.4rem]">
+            <h1 className="mt-3 max-w-[16rem] font-display text-[1.8rem] font-semibold leading-[1.05] tracking-[-0.025em] text-ink">
               {greetingFor(now)}, Ms. {firstName(teacher.name)}!{' '}
               <span aria-hidden="true">{greetingFor(now).includes('morning') ? '☀️' : '🌱'}</span>
             </h1>
@@ -191,17 +188,11 @@ export function TodayPage() {
               and {logsToday.length} {pluralize(logsToday.length, 'log')} already recorded.
             </p>
           </div>
-          <div className="relative hidden shrink-0 items-center justify-center sm:flex">
-            <SproutBuddy className="w-28 animate-float lg:w-36" />
-            <div className="absolute -left-6 top-0 -rotate-6 rounded-2xl border border-line bg-surface px-2.5 py-1 text-[11px] font-extrabold text-ink shadow-soft">
-              {kids.length} little sprouts
-            </div>
-          </div>
         </div>
       </motion.section>
 
       {/* Class picker */}
-      <motion.div variants={fadeUp} className="flex flex-wrap items-center justify-between gap-3">
+      <motion.div variants={fadeUp} className="flex flex-wrap items-center gap-2">
         <SegmentedControl
           options={classOptions}
           value={classId}
@@ -209,14 +200,10 @@ export function TodayPage() {
           layoutId="teacher-class-picker"
           size="sm"
         />
-        <span className="hidden items-center gap-2 text-xs font-bold text-ink-3 md:flex">
-          <span className="size-1.5 rounded-full bg-brand" />
-          {cls.room}
-        </span>
       </motion.div>
 
       {/* Mini stats */}
-      <div className="grid grid-cols-2 gap-3.5 xl:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3">
         <MiniStat
           label="Attendance today"
           value={summary.rate}
@@ -259,14 +246,14 @@ export function TodayPage() {
 
       {/* Quick actions */}
       <motion.div variants={fadeUp}>
-        <Panel className="p-4 sm:p-5">
+        <Panel className="p-4">
           <div className="mb-3 flex items-center justify-between gap-2">
             <h2 className="font-display text-lg font-semibold tracking-[-0.01em] text-ink">
               Quick actions
             </h2>
             <span className="text-xs font-bold text-ink-3">One tap, done</span>
           </div>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-2.5">
             {quickActions.map((action) => (
               <motion.button
                 key={action.label}
@@ -299,9 +286,9 @@ export function TodayPage() {
         </Panel>
       </motion.div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-5">
         {/* Left column */}
-        <div className="space-y-5 lg:col-span-7">
+        <div className="space-y-5">
           {nextPlan && (
             <motion.div variants={fadeUp}>
               <Panel className="p-5">
@@ -405,7 +392,7 @@ export function TodayPage() {
         </div>
 
         {/* Right column */}
-        <div className="space-y-5 lg:col-span-5">
+        <div className="space-y-5">
           <motion.div variants={fadeUp}>
             <Panel className="p-5">
               <div className="mb-3 flex items-center justify-between gap-2">
@@ -419,7 +406,7 @@ export function TodayPage() {
                 </div>
                 <ClassChip classRoom={cls} />
               </div>
-              <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-1.5">
                 {kids.slice(0, 6).map((kid) => {
                   const st = todayRecord?.statuses[kid.id]
                   return (

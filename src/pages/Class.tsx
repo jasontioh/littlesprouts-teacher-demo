@@ -74,11 +74,11 @@ export function ClassPage() {
 
   const classOptions = classes.map((c) => ({
     value: c.id,
-    label: `${c.emoji} ${c.name.replace(' Class', '')}`,
+    label: `${c.emoji} ${c.name === 'Little Explorers' ? 'Explorers' : c.name.replace(' Class', '')}`,
   }))
 
   return (
-    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4 sm:space-y-5">
+    <motion.div variants={staggerContainer} initial="hidden" animate="show" className="space-y-4">
       <motion.div variants={fadeUp}>
         <SegmentedControl
           options={classOptions}
@@ -93,12 +93,12 @@ export function ClassPage() {
       <motion.section
         variants={fadeUp}
         className={cn(
-          'relative overflow-hidden rounded-[30px] border border-line p-5 shadow-card sm:p-6',
+          'relative overflow-hidden rounded-[30px] border border-line p-5 shadow-card',
           THEME_GRADIENT[cls.theme],
         )}
       >
         <div className="paper-dots pointer-events-none absolute inset-0 opacity-35" />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+        <div className="relative flex flex-col gap-5">
           <div className="flex items-center gap-4">
             <span
               className="flex size-16 items-center justify-center rounded-[22px] bg-surface text-3xl shadow-soft"
@@ -121,7 +121,7 @@ export function ClassPage() {
               </div>
             </div>
           </div>
-          <div className="rounded-2xl border border-line/80 bg-surface/75 p-3.5 backdrop-blur-sm sm:w-52">
+          <div className="rounded-2xl border border-line/80 bg-surface/75 p-3.5 backdrop-blur-sm">
             <div className="flex items-center justify-between text-xs font-bold text-ink-2">
               <span className="inline-flex items-center gap-1.5">
                 <CalendarCheck2 className="size-3.5 text-brand" />
@@ -177,7 +177,7 @@ export function ClassPage() {
           </h2>
           <span className="text-xs font-bold text-ink-3">Tap a child for details</span>
         </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-3">
           {kids.map((kid, idx) => {
             const status = todayRecord?.statuses[kid.id]
             const absent = status === 'absent'
@@ -386,7 +386,7 @@ function StudentSheet({
                     {g.appAccess === 'connected' ? 'App connected' : 'Invite pending'}
                   </Badge>
                 </div>
-                <div className="mt-3 flex flex-col gap-1.5 text-xs font-semibold text-ink-2 sm:flex-row sm:flex-wrap sm:gap-x-5">
+                <div className="mt-3 flex flex-col gap-1.5 text-xs font-semibold text-ink-2">
                   <span className="inline-flex items-center gap-1.5 break-all">
                     <Mail className="size-3.5 shrink-0 text-ink-3" /> {g.email}
                   </span>

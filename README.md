@@ -1,8 +1,14 @@
 # Little Sprouts — Teacher Studio Demo
 
 A warm, modern classroom companion for kindergarten teachers — part of the generic
-"Little Sprouts Kindergarten" demo suite. Mobile-first (bottom tab bar on phones, floating
-sidebar on desktop), full of smooth motion, and built around the daily rhythms of a teacher.
+"Little Sprouts Kindergarten" demo suite.
+
+**Live demo:** https://jasontioh.github.io/littlesprouts-teacher-demo/
+
+Presented as a **mobile app experience**: on desktop it shows inside a phone frame with a
+branded showcase panel; on phones it runs full-screen. Navigation is a bottom tab bar, forms
+open as bottom sheets, and toasts/drawers stay inside the phone. Full of smooth motion and
+built around the daily rhythms of a teacher.
 
 ![Today preview](docs/screenshots/today.png)
 
@@ -35,6 +41,8 @@ Fraunces & Manrope variable fonts. No backend — all demo data is generated in 
 resets on reload.
 
 ## Getting Started
+
+Live site: https://jasontioh.github.io/littlesprouts-teacher-demo/ (auto-deploys from `main` via GitHub Actions).
 
 Requires Node 22+ (`nodejs 22.23.5` pinned in `.tool-versions`).
 

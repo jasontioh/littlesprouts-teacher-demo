@@ -187,7 +187,7 @@ export function LogsPage() {
       variants={staggerContainer}
       initial="hidden"
       animate="show"
-      className="space-y-4 sm:space-y-5"
+      className="space-y-4"
     >
       {/* Filters + action */}
       <motion.div variants={fadeUp}>
@@ -200,13 +200,13 @@ export function LogsPage() {
                 </h2>
                 <ClassChip classRoom={cls} />
               </div>
-              <Button onClick={openNewLog} className="w-full sm:w-auto">
+              <Button onClick={openNewLog} className="w-full">
                 <Plus className="size-4.5" strokeWidth={2.6} />
                 New log
               </Button>
             </div>
 
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex flex-col gap-3">
               <div className="flex flex-wrap items-center gap-1.5 no-scrollbar">
                 <button
                   type="button"
@@ -326,9 +326,9 @@ export function LogsPage() {
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
                       transition={{ delay: Math.min(idx * 0.03, 0.22), duration: 0.28 }}
-                      className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-surface-2/50 sm:flex-row sm:items-start sm:gap-4 sm:px-5"
+                      className="flex flex-col gap-2.5 px-4 py-3.5 transition-colors hover:bg-surface-2/50"
                     >
-                      <div className="flex items-center justify-between gap-2 sm:w-16 sm:flex-col sm:items-start">
+                      <div className="flex items-center gap-2.5">
                         <span className="text-sm font-extrabold text-ink">
                           {formatTime(new Date(log.loggedAt))}
                         </span>
@@ -405,7 +405,7 @@ export function LogsPage() {
         <div className="space-y-4">
           <div>
             <p className="mb-1.5 text-[13px] font-bold text-ink">What happened?</p>
-            <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
+            <div className="grid grid-cols-4 gap-2">
               {ACTIVITY_ORDER.map((a) => {
                 const meta = ACTIVITY_META[a]
                 const Icon = meta.icon
@@ -504,7 +504,7 @@ export function LogsPage() {
           )}
 
           {form.activity === 'nap' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <TextInput
                 label="Slept since"
                 type="time"
@@ -543,7 +543,7 @@ export function LogsPage() {
                 <option value="yes">Yes — feeling well</option>
                 <option value="no">No — showing symptoms</option>
               </SelectInput>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-1 gap-4">
                 <TextInput
                   label="Symptoms (if any)"
                   placeholder="e.g. Mild runny nose"
@@ -561,7 +561,7 @@ export function LogsPage() {
           )}
 
           {form.activity === 'activity' && (
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4">
               <SelectInput
                 label="Activity category"
                 value={form.category}

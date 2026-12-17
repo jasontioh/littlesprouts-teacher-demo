@@ -4,10 +4,12 @@ import {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useRef,
   useState,
   type ReactNode,
 } from 'react'
+import { createPortal } from 'react-dom'
 import { springSoft } from '../lib/motion'
 import { cn } from '../lib/utils'
 
@@ -34,7 +36,12 @@ const TONE_STYLES: Record<ToastTone, string> = {
 
 export function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastItem[]>([])
+  const [layer, setLayer] = useState<HTMLElement | null>(null)
   const counter = useRef(0)
+
+  useEffect(() => {
+    setLayer(document.getElementById('app-layer'))
+  }, [])
 
   const dismiss = useCallback((id: number) => {
     setToasts((list) => list.filter((t) => t.id !== id))
@@ -49,54 +56,58 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     [dismiss],
   )
 
+  const toastUi = (
+    <div
+      aria-live="polite"
+      className="pointer-events-none absolute inset-x-3 bottom-24 z-[130] flex flex-col items-center gap-2"
+    >
+      <AnimatePresence mode="popLayout">
+        {toasts.map((t) => {
+          const Icon = t.tone === 'success' ? CheckCircle2 : t.tone === 'info' ? Info : Sparkles
+          return (
+            <motion.div
+              key={t.id}
+              layout
+              initial={{ opacity: 0, y: 18, scale: 0.95 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 10, scale: 0.95 }}
+              transition={springSoft}
+              className="pointer-events-auto relative flex w-full items-start gap-2.5 rounded-2xl border border-line bg-surface p-3 pr-8 shadow-pop"
+              role="status"
+            >
+              <span
+                className={cn(
+                  'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl',
+                  TONE_STYLES[t.tone],
+                )}
+              >
+                <Icon className="size-4" strokeWidth={2.2} />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[13px] font-bold leading-snug text-ink">{t.title}</p>
+                {t.description && (
+                  <p className="mt-0.5 text-xs leading-relaxed text-ink-2">{t.description}</p>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => dismiss(t.id)}
+                aria-label="Dismiss notification"
+                className="absolute right-2.5 top-2.5 cursor-pointer rounded-lg p-1 text-ink-3 transition hover:bg-surface-2 hover:text-ink"
+              >
+                <X className="size-3.5" />
+              </button>
+            </motion.div>
+          )
+        })}
+      </AnimatePresence>
+    </div>
+  )
+
   return (
     <ToastContext.Provider value={{ toast }}>
       {children}
-      <div
-        aria-live="polite"
-        className="pointer-events-none fixed bottom-5 right-5 z-[120] flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2.5"
-      >
-        <AnimatePresence mode="popLayout">
-          {toasts.map((t) => {
-            const Icon = t.tone === 'success' ? CheckCircle2 : t.tone === 'info' ? Info : Sparkles
-            return (
-              <motion.div
-                key={t.id}
-                layout
-                initial={{ opacity: 0, y: 18, scale: 0.95 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 26, scale: 0.96 }}
-                transition={springSoft}
-                className="pointer-events-auto flex items-start gap-3 rounded-2xl border border-line bg-surface p-3.5 pr-9 shadow-pop"
-                role="status"
-              >
-                <span
-                  className={cn(
-                    'mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl',
-                    TONE_STYLES[t.tone],
-                  )}
-                >
-                  <Icon className="size-4" strokeWidth={2.2} />
-                </span>
-                <div className="min-w-0">
-                  <p className="text-sm font-bold leading-snug text-ink">{t.title}</p>
-                  {t.description && (
-                    <p className="mt-0.5 text-xs leading-relaxed text-ink-2">{t.description}</p>
-                  )}
-                </div>
-                <button
-                  type="button"
-                  onClick={() => dismiss(t.id)}
-                  aria-label="Dismiss notification"
-                  className="absolute right-2.5 top-2.5 rounded-lg p-1 text-ink-3 transition hover:bg-surface-2 hover:text-ink"
-                >
-                  <X className="size-3.5" />
-                </button>
-              </motion.div>
-            )
-          })}
-        </AnimatePresence>
-      </div>
+      {layer ? createPortal(toastUi, layer) : null}
     </ToastContext.Provider>
   )
 }

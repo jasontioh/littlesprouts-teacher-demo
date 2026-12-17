@@ -42,7 +42,7 @@ export function AttendancePage() {
 
   const classOptions = classes.map((c) => ({
     value: c.id,
-    label: `${c.emoji} ${c.name.replace(' Class', '')}`,
+    label: `${c.emoji} ${c.name === 'Little Explorers' ? 'Explorers' : c.name.replace(' Class', '')}`,
   }))
 
   const markAllPresent = () => {
@@ -65,12 +65,12 @@ export function AttendancePage() {
       variants={staggerContainer}
       initial="hidden"
       animate="show"
-      className="space-y-4 sm:space-y-5"
+      className="space-y-4"
     >
       {/* Controls */}
       <motion.div variants={fadeUp}>
         <Panel className="p-4">
-          <div className="flex flex-col gap-3.5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-3.5">
             <div className="flex flex-wrap items-end gap-3">
               <TextInput
                 label="Attendance date"
@@ -98,11 +98,11 @@ export function AttendancePage() {
         </Panel>
       </motion.div>
 
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-12">
+      <div className="flex flex-col gap-5">
         {/* Roster */}
-        <motion.div variants={fadeUp} className="order-2 lg:order-1 lg:col-span-8">
+        <motion.div variants={fadeUp} className="order-2">
           <Panel className="overflow-hidden">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-4">
               <div className="flex items-center gap-3">
                 <span
                   className={cn(
@@ -147,7 +147,7 @@ export function AttendancePage() {
                     initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: Math.min(idx * 0.025, 0.25), duration: 0.28 }}
-                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2/50 sm:px-5"
+                    className="flex items-center gap-3 px-4 py-3 transition-colors hover:bg-surface-2/50"
                   >
                     <Avatar name={student.fullName} tone={student.avatarTone} size="md" />
                     <div className="min-w-0 flex-1">
@@ -157,13 +157,13 @@ export function AttendancePage() {
                         {student.allergies ? ' · Allergy note' : ''}
                       </p>
                     </div>
-                    <div className="flex shrink-0 items-center gap-1 rounded-2xl border border-line bg-surface-2 p-1">
+                    <div className="flex shrink-0 items-center gap-0.5 rounded-2xl border border-line bg-surface-2 p-1">
                       <button
                         type="button"
                         onClick={() => setAttendanceStatus(dateKey, classId, student.id, 'present')}
                         aria-pressed={!absent}
                         className={cn(
-                          'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all duration-200 active:scale-95 sm:px-3.5',
+                          'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] px-2.5 text-[11.5px] font-bold transition-all duration-200 active:scale-95',
                           !absent
                             ? 'bg-brand text-on-brand shadow-sm'
                             : 'text-ink-2 hover:bg-surface hover:text-ink',
@@ -177,7 +177,7 @@ export function AttendancePage() {
                         onClick={() => setAttendanceStatus(dateKey, classId, student.id, 'absent')}
                         aria-pressed={absent}
                         className={cn(
-                          'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-all duration-200 active:scale-95 sm:px-3.5',
+                          'inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-[10px] px-2.5 text-[11.5px] font-bold transition-all duration-200 active:scale-95',
                           absent
                             ? 'border border-danger/30 bg-danger-soft text-danger shadow-sm'
                             : 'text-ink-2 hover:bg-surface hover:text-ink',
@@ -192,11 +192,11 @@ export function AttendancePage() {
               })}
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-2/50 px-4 py-4 sm:px-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line bg-surface-2/50 px-4 py-4">
               <p className="text-xs font-semibold text-ink-3">
                 Families see attendance updates right away in the parent app.
               </p>
-              <Button onClick={handleSave} className="w-full sm:w-auto">
+              <Button onClick={handleSave} className="w-full">
                 <Save className="size-4" />
                 Save attendance
               </Button>
@@ -205,7 +205,7 @@ export function AttendancePage() {
         </motion.div>
 
         {/* Summary */}
-        <div className="order-1 space-y-5 lg:order-2 lg:col-span-4">
+        <div className="order-1 space-y-5">
           <motion.div variants={fadeUp}>
             <Panel className="p-5">
               <div className="flex items-center justify-between gap-2">
